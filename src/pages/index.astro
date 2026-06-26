@@ -1,5 +1,5 @@
 ---
-
+import Navbar from '../components/Navbar.astro';
 ---
 
 <html lang="en">
@@ -12,6 +12,14 @@
 		<title>Astro</title>
 	</head>
 	<body>
+		<Navbar />
 		<h1>Astro</h1>
 	</body>
 </html>
+
+<style is:global>
+	html,
+	body {
+		background: #f0eee6;
+	}
+</style>
