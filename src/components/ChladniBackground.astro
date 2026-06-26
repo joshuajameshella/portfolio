@@ -1,0 +1,83 @@
+---
+// src/components/ChladniBackground.astro
+//
+// Full-bleed ambient background. Drop once into your base layout.
+// The canvas sits at z-index -1 behind your content, so page text and sections
+// in normal flow render above it automatically.
+
+interface Props {
+  /** Particle target at 1080p; scaled down on smaller viewports for performance. */
+  count?: number;
+  /** Strength of the pull onto the Chladni nodal lines (0 to ~1.6). */
+  pull?: number;
+  /** Boids flocking weight (0 to 1). */
+  flock?: number;
+  /** Frame clear alpha: 1 = crisp dots, lower = motion trails. */
+  trail?: number;
+  /** Seconds between pattern changes. */
+  cyclePeriod?: number;
+}
+
+const {
+  count = 12000,
+  pull = 1.6,
+  flock = 1.0,
+  trail = 1.0,
+  cyclePeriod = 5,
+} = Astro.props;
+---
+
+<canvas
+  id="chladni-bg"
+  aria-hidden="true"
+  data-count={count}
+  data-pull={pull}
+  data-flock={flock}
+  data-trail={trail}
+  data-cycle={cyclePeriod}
+></canvas>
+
+<style>
+  #chladni-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: -1;            /* behind page content */
+    pointer-events: none;
+    background: #f4f1ea;    /* match your page background so there is no flash before paint */
+  }
+</style>
+
+<script>
+  import { initChladniField } from "../scripts/chladniField";
+
+  let destroy: (() => void) | null = null;
+
+  function mount() {
+    const canvas = document.getElementById("chladni-bg") as HTMLCanvasElement | null;
+    if (!canvas) return;
+    destroy?.();
+    const d = canvas.dataset;
+    destroy = initChladniField(canvas, {
+      count: Number(d.count),
+      pull: Number(d.pull),
+      flock: Number(d.flock),
+      trail: Number(d.trail),
+      cyclePeriod: Number(d.cycle),
+    });
+  }
+
+  function unmount() {
+    destroy?.();
+    destroy = null;
+  }
+
+  // Initial load. This alone is enough for a standard (non View Transitions) site.
+  mount();
+
+  // If you use Astro's <ClientRouter />, tear down and re-mount across navigations.
+  document.addEventListener("astro:before-swap", unmount);
+  document.addEventListener("astro:after-swap", mount);
+</script>
