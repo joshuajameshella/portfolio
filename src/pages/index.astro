@@ -9,17 +9,71 @@ import Navbar from '../components/Navbar.astro';
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
+		<title>joshuajameshell</title>
 	</head>
 	<body>
 		<Navbar />
-		<h1>Astro</h1>
+		<div class="hero">
+			<img class="long-logo" src="/long-logo.png" alt="joshuajameshell" />
+			<p class="sub-text">
+				<span class="star" aria-hidden="true">✦</span>
+				I write software and write about numbers
+				<span class="star" aria-hidden="true">✦</span>
+			</p>
+		</div>
 	</body>
 </html>
+
+<script>
+	// Keep the long-logo the same width as the nav pill, which is fit-content
+	// (no fixed width), so match it at runtime and on resize.
+	const navbar = document.querySelector<HTMLElement>('[data-navbar]');
+	const logo = document.querySelector<HTMLImageElement>('.long-logo');
+
+	function syncLogoWidth(): void {
+		if (!navbar || !logo) return;
+		logo.style.width = `${navbar.offsetWidth}px`;
+	}
+
+	syncLogoWidth();
+	window.addEventListener('resize', syncLogoWidth);
+</script>
 
 <style is:global>
 	html,
 	body {
 		background: #f0eee6;
+	}
+</style>
+
+<style>
+	.hero {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.long-logo {
+		display: block;
+		height: auto;
+	}
+
+	.sub-text {
+		margin: 0;
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		font-size: 1rem;
+		color: #615a51;
+	}
+
+	.star {
+		color: #d98a2b;
+		font-size: 0.8em;
+		margin: 0 0.5em;
 	}
 </style>
