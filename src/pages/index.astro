@@ -8,7 +8,7 @@ import Navbar from '../components/Navbar.astro';
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<title>joshuajameshell</title>
 	</head>
@@ -19,7 +19,7 @@ import Navbar from '../components/Navbar.astro';
 			<img class="long-logo" src="/long-logo.png" alt="joshuajameshell" />
 			<p class="sub-text">
 				<span class="star" aria-hidden="true">✦</span>
-				I write software and write about numbers
+				I write software and talk about numbers
 				<span class="star" aria-hidden="true">✦</span>
 			</p>
 		</div>
@@ -27,14 +27,20 @@ import Navbar from '../components/Navbar.astro';
 </html>
 
 <script>
-	// Keep the long-logo the same width as the nav pill, which is fit-content
-	// (no fixed width), so match it at runtime and on resize.
+	// On desktop, keep the long-logo the same width as the nav pill, which is
+	// fit-content (no fixed width), so match it at runtime and on resize. On
+	// mobile, sit it at 70% of the viewport so it never runs off screen.
 	const navbar = document.querySelector<HTMLElement>('[data-navbar]');
 	const logo = document.querySelector<HTMLImageElement>('.long-logo');
+	const mobile = window.matchMedia('(max-width: 768px)');
 
 	function syncLogoWidth(): void {
-		if (!navbar || !logo) return;
-		logo.style.width = `${navbar.offsetWidth}px`;
+		if (!logo) return;
+		if (mobile.matches) {
+			logo.style.width = '70vw';
+		} else if (navbar) {
+			logo.style.width = `${navbar.offsetWidth}px`;
+		}
 	}
 
 	syncLogoWidth();
@@ -65,12 +71,19 @@ import Navbar from '../components/Navbar.astro';
 		height: auto;
 	}
 
+	@media (max-width: 768px) {
+		.long-logo {
+			max-width: 70vw;
+		}
+	}
+
 	.sub-text {
 		margin: 0;
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 		font-size: 1rem;
 		color: #615a51;
+		text-align: center;
 	}
 
 	.star {

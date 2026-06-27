@@ -173,7 +173,7 @@ const {
 	   Theme tokens. The light theme is the default; .dark on <html> swaps them.
 	   ---------------------------------------------------------------------- */
 	:global(html) {
-		--glass-bg: rgba(255, 255, 255, 0.12);
+		--glass-bg: rgba(255, 255, 255, 0.5);
 		--glass-bg-solid: #f7f7f8;
 		--glass-edge: rgba(255, 255, 255, 0.6);
 		--glass-edge-soft: rgba(255, 255, 255, 0.05);
@@ -243,7 +243,10 @@ const {
 		   The url(#liquid-glass) refraction pass is layered first and degrades to the
 		   plain blur where unsupported. */
 		background: var(--glass-bg);
-		-webkit-backdrop-filter: url(#liquid-glass) blur(20px) saturate(180%);
+		/* Safari ignores url() backdrop-filters and would drop the whole
+		   declaration, so give the prefixed property a url()-free fallback that
+		   still frosts. Chromium keeps the full refraction pass below. */
+		-webkit-backdrop-filter: blur(20px) saturate(180%);
 		backdrop-filter: url(#liquid-glass) blur(20px) saturate(180%);
 
 		/* Liquid Glass, layer 3: combined depth shadows.

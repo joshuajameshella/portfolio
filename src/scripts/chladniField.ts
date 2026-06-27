@@ -58,7 +58,7 @@ export function initChladniField(
   const ctx: CanvasRenderingContext2D = context;
 
   const opt = {
-    count: 12000,
+    count: 20000,
     flock: 1.0,
     pull: 1.6,
     trail: 1.0,
@@ -78,6 +78,12 @@ export function initChladniField(
   let W = 0;
   let H = 0;
   let DPR = 1;
+  // Span square: the longest viewport edge drives both field axes, so the
+  // Chladni figure never stretches on a non-square viewport. The visible W x H
+  // is a centred window onto this larger square. Recomputed in resize().
+  let span = 1;
+  let offX = 0;
+  let offY = 0;
   let particles: Particle[] = [];
   let raf = 0;
   let running = false;
@@ -110,6 +116,12 @@ export function initChladniField(
     return Math.sin(pn * u) * Math.sin(pm * v) + Math.sin(pm * u) * Math.sin(pn * v);
   }
 
+  // Single pixel-to-field mapping, shared by the step and draw loops. Both axes
+  // divide by the same span, so the nodal geometry is identical in x and y and
+  // the figure stays symmetric whatever the viewport aspect ratio.
+  const toU = (x: number): number => (x + offX) / span;
+  const toV = (y: number): number => (y + offY) / span;
+
   // --- Spatial hash grid, keeps boids neighbour search near O(n) ------------
   const cell = 36;
   let cols = 0;
@@ -125,27 +137,44 @@ export function initChladniField(
   const NEIGHBOUR_R = 30;
   const NR2 = NEIGHBOUR_R * NEIGHBOUR_R;
   const SEP2 = 12 * 12;
-  const MAX_SPEED = 1.7;
+  const MAX_SPEED = 2.55;
   const MAX_FORCE = 0.05;
   const EPS = 0.004;
 
+  // Toroidal wrap into the visible W x H. Modulo (rather than a single
+  // add/subtract) so it handles both the small per-frame step and the large
+  // jumps a viewport resize can produce.
+  function wrap(p: Particle): void {
+    p.x = ((p.x % W) + W) % W;
+    p.y = ((p.y % H) + H) % H;
+  }
+
   function resize(): void {
     DPR = Math.min(window.devicePixelRatio || 1, opt.maxDPR);
-    W = Math.floor(window.innerWidth);
-    H = Math.floor(window.innerHeight);
-    canvas.width = Math.floor(W * DPR);
-    canvas.height = Math.floor(H * DPR);
-    canvas.style.width = W + "px";
-    canvas.style.height = H + "px";
+    // Measure the canvas as the browser actually lays it out (full-bleed via
+    // CSS, including the area behind the iOS status and URL bars) rather than
+    // window.innerHeight, which stops short at those bars and left a barrier.
+    const rect = canvas.getBoundingClientRect();
+    W = Math.max(1, Math.round(rect.width));
+    H = Math.max(1, Math.round(rect.height));
+    span = Math.max(W, H);
+    offX = (span - W) / 2;
+    offY = (span - H) / 2;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     rebuildGrid();
+    // The viewport may have shrunk (for example the iOS toolbar collapsing and
+    // changing innerHeight). Re-wrap existing boids into the new W x H so none
+    // are stranded in the newly exposed strip against stale bounds.
+    for (let i = 0; i < particles.length; i++) wrap(particles[i]);
     ctx.fillStyle = opt.paper;
     ctx.fillRect(0, 0, W, H);
   }
 
   function targetCount(): number {
     if (!opt.scaleByViewport) return opt.count;
-    const scale = Math.max(0.3, Math.min(1, (W * H) / (1920 * 1080)));
+    const scale = Math.max(0.5, Math.min(1, (W * H) / (1920 * 1080)));
     return Math.round(opt.count * scale);
   }
 
@@ -261,8 +290,8 @@ export function initChladniField(
       fyFlock += sy * 0.9;
 
       // Chladni: agitation scaled by amplitude, plus descent toward the nodes.
-      const u = p.x / W;
-      const v = p.y / H;
+      const u = toU(p.x);
+      const v = toV(p.y);
       const amp = Math.abs(chladni(u, v));
       const aR = Math.abs(chladni(u + EPS, v));
       const aL = Math.abs(chladni(u - EPS, v));
@@ -302,10 +331,7 @@ export function initChladniField(
 
       p.x += p.vx;
       p.y += p.vy;
-      if (p.x < 0) p.x += W;
-      else if (p.x >= W) p.x -= W;
-      if (p.y < 0) p.y += H;
-      else if (p.y >= H) p.y -= H;
+      wrap(p);
     }
   }
 
@@ -325,7 +351,7 @@ export function initChladniField(
 
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      const amp = Math.abs(chladni(p.x / W, p.y / H));
+      const amp = Math.abs(chladni(toU(p.x), toV(p.y)));
       const k = Math.min(amp * 1.4, 1);
       const r = Math.round(ir + (ar - ir) * k);
       const g = Math.round(ig + (ag - ig) * k);
@@ -363,9 +389,17 @@ export function initChladniField(
     opt.trail = savedTrail;
   }
 
+  // iOS fires resize repeatedly through the toolbar collapse, so coalesce the
+  // bursts into one resize per frame.
+  let resizeScheduled = false;
   function onResize(): void {
-    resize();
-    if (reduceMotion) renderStatic();
+    if (resizeScheduled) return;
+    resizeScheduled = true;
+    requestAnimationFrame(() => {
+      resizeScheduled = false;
+      resize();
+      if (reduceMotion) renderStatic();
+    });
   }
 
   function onVisibility(): void {
