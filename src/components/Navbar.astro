@@ -4,13 +4,17 @@
 // and vanilla TypeScript for the theme toggle and mobile menu.
 // British English throughout. No em-dashes.
 
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import shortLogo from '../assets/short-logo.png';
+
 interface NavLink {
 	label: string;
 	href: string;
 }
 
 interface Props {
-	logoSrc?: string; // default "/short-logo.png"
+	logoSrc?: ImageMetadata; // default short-logo
 	logoAlt?: string; // default "Josh Hellawell home"
 	links?: NavLink[]; // default Projects, Writing, About
 	github?: string; // GitHub profile URL
@@ -19,7 +23,7 @@ interface Props {
 }
 
 const {
-	logoSrc = '/short-logo.png',
+	logoSrc = shortLogo,
 	logoAlt = 'Josh Hellawell home',
 	links = [
 		{ label: 'Projects', href: '#projects' },
@@ -64,7 +68,7 @@ const {
 		<div class="left">
 			<a class="brand" href="/" aria-label={logoAlt}>
 				{/* Scaled to fit the existing pill height; width follows automatically. */}
-				<img class="brand-logo" src={logoSrc} alt={logoAlt} />
+				<Image class="brand-logo" src={logoSrc} alt={logoAlt} loading="eager" />
 			</a>
 
 			<span class="divider" aria-hidden="true"></span>

@@ -75,6 +75,30 @@ export function initChladniField(
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Pre-quantised colour palette. draw() previously built a fresh rgba(...)
+  // string and reassigned fillStyle once per particle per frame (up to ~1M
+  // string allocations/sec), which dominated GC and left no frame-budget
+  // headroom. Instead, bucket each particle's colour into a fixed set of
+  // precomputed strings and set fillStyle once per bucket per frame. The dots
+  // are tiny and semi-transparent, so the quantisation is not perceptible.
+  const PALETTE_SIZE = 24;
+  const palette: string[] = new Array(PALETTE_SIZE);
+  {
+    const ir = opt.ink[0];
+    const ig = opt.ink[1];
+    const ib = opt.ink[2];
+    const ar = opt.accent[0];
+    const ag = opt.accent[1];
+    const ab = opt.accent[2];
+    for (let b = 0; b < PALETTE_SIZE; b++) {
+      const k = b / (PALETTE_SIZE - 1);
+      const r = Math.round(ir + (ar - ir) * k);
+      const g = Math.round(ig + (ag - ig) * k);
+      const bl = Math.round(ib + (ab - ib) * k);
+      palette[b] = "rgba(" + r + "," + g + "," + bl + "," + (0.42 - k * 0.16) + ")";
+    }
+  }
+
   let W = 0;
   let H = 0;
   let DPR = 1;
@@ -85,8 +109,20 @@ export function initChladniField(
   let offX = 0;
   let offY = 0;
   let particles: Particle[] = [];
+  // Colour bucket per particle, reused across frames (allocated in seed()).
+  let bucket: Uint8Array = new Uint8Array(0);
   let raf = 0;
   let running = false;
+
+  // Fixed-timestep accumulator. The simulation integrates in fixed 1/60 ticks,
+  // but rAF is not guaranteed to fire at 60fps (idle/unfocused tab throttling,
+  // thermal throttling). Stepping once per frame regardless turned dropped
+  // frames into permanent slow-motion with no recovery; instead we advance by
+  // real elapsed time and catch up in whole ticks, capped to avoid a spiral.
+  const FIXED_DT = 1 / 60;
+  const MAX_CATCHUP_STEPS = 6;
+  let lastTime = -1;
+  let accumulator = 0;
 
   // --- Chladni standing-wave field and hold / transition cycle --------------
   let n = 3;
@@ -181,6 +217,7 @@ export function initChladniField(
   function seed(): void {
     const count = targetCount();
     particles = new Array(count);
+    bucket = new Uint8Array(count);
     for (let i = 0; i < count; i++) {
       particles[i] = {
         x: Math.random() * W,
@@ -341,29 +378,56 @@ export function initChladniField(
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
 
-    const ir = opt.ink[0];
-    const ig = opt.ink[1];
-    const ib = opt.ink[2];
-    const ar = opt.accent[0];
-    const ag = opt.accent[1];
-    const ab = opt.accent[2];
     const size = opt.dotSize;
+    const maxB = PALETTE_SIZE - 1;
+    const n = particles.length;
 
-    for (let i = 0; i < particles.length; i++) {
+    // Pass 1: sample the field once per particle and assign it a colour bucket.
+    for (let i = 0; i < n; i++) {
       const p = particles[i];
       const amp = Math.abs(chladni(toU(p.x), toV(p.y)));
       const k = Math.min(amp * 1.4, 1);
-      const r = Math.round(ir + (ar - ir) * k);
-      const g = Math.round(ig + (ag - ig) * k);
-      const b = Math.round(ib + (ab - ib) * k);
-      ctx.fillStyle = "rgba(" + r + "," + g + "," + b + "," + (0.42 - k * 0.16) + ")";
-      ctx.fillRect(p.x, p.y, size, size);
+      let b = (k * maxB + 0.5) | 0;
+      if (b < 0) b = 0;
+      else if (b > maxB) b = maxB;
+      bucket[i] = b;
+    }
+
+    // Pass 2: one fillStyle assignment per bucket, then draw all of its dots.
+    // Reading the typed bucket array is cache-friendly; the object lookup only
+    // happens on a match, so this is far cheaper than a string per particle.
+    for (let b = 0; b < PALETTE_SIZE; b++) {
+      ctx.fillStyle = palette[b];
+      for (let i = 0; i < n; i++) {
+        if (bucket[i] !== b) continue;
+        const p = particles[i];
+        ctx.fillRect(p.x, p.y, size, size);
+      }
     }
   }
 
-  function frame(): void {
+  function frame(now: number): void {
     if (!running) return;
-    step();
+
+    // First frame (or first after a restart): calibrate, advance nothing.
+    if (lastTime < 0) lastTime = now;
+    let dt = (now - lastTime) / 1000;
+    lastTime = now;
+    // Clamp pathological gaps (the tab was throttled or backgrounded) so we
+    // never try to burn through a huge backlog in a single frame.
+    if (dt > 0.25) dt = 0.25;
+
+    accumulator += dt;
+    let steps = 0;
+    while (accumulator >= FIXED_DT && steps < MAX_CATCHUP_STEPS) {
+      step();
+      accumulator -= FIXED_DT;
+      steps++;
+    }
+    // Hit the catch-up cap: drop the remaining backlog rather than letting the
+    // accumulator grow without bound.
+    if (steps === MAX_CATCHUP_STEPS) accumulator = 0;
+
     draw();
     raf = requestAnimationFrame(frame);
   }
@@ -371,6 +435,8 @@ export function initChladniField(
   function startLoop(): void {
     cancelAnimationFrame(raf);
     running = true;
+    lastTime = -1;
+    accumulator = 0;
     raf = requestAnimationFrame(frame);
   }
 

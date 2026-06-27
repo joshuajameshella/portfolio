@@ -1,6 +1,8 @@
 ---
+import { Image } from 'astro:assets';
 import ChladniBackground from '../components/ChladniBackground.astro';
 import Navbar from '../components/Navbar.astro';
+import longLogo from '../assets/long-logo.png';
 ---
 
 <html lang="en">
@@ -16,7 +18,7 @@ import Navbar from '../components/Navbar.astro';
 		<ChladniBackground />
 		<Navbar />
 		<div class="hero">
-			<img class="long-logo" src="/long-logo.png" alt="joshuajameshell" />
+			<Image class="long-logo" src={longLogo} alt="joshuajameshell" loading="eager" />
 			<p class="sub-text">
 				<span class="star" aria-hidden="true">✦</span>
 				I write software and talk about numbers
