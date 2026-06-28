@@ -17,14 +17,15 @@ import longLogo from '../assets/long-logo.png';
 	<body>
 		<ChladniBackground />
 		<Navbar />
-		<div class="hero">
+		<main id="main-content" class="hero">
+			<h1 class="visually-hidden">joshuajameshell</h1>
 			<Image class="long-logo" src={longLogo} alt="joshuajameshell" loading="eager" />
 			<p class="sub-text">
 				<span class="star" aria-hidden="true">✦</span>
 				I write software and talk about numbers
 				<span class="star" aria-hidden="true">✦</span>
 			</p>
-		</div>
+		</main>
 	</body>
 </html>
 
@@ -53,6 +54,19 @@ import longLogo from '../assets/long-logo.png';
 	html,
 	body {
 		background: #f0eee6;
+	}
+
+	/* Visually hidden but available to assistive tech. */
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
 	}
 </style>
 

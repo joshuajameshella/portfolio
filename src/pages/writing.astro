@@ -30,7 +30,8 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 	<body>
 		<Navbar />
 
-		<main class="writing">
+		<main id="main-content" class="writing">
+			<h1 class="visually-hidden">Writing</h1>
 			<section class="grid" aria-label="Writing">
 				{
 					articles.map((article) => (
@@ -55,6 +56,19 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 	html,
 	body {
 		background: #f0eee6;
+	}
+
+	/* Visually hidden but available to assistive tech. */
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
 	}
 </style>
 

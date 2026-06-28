@@ -1,0 +1,52 @@
+---
+// src/components/GalaxyBackground.astro
+//
+// Full-bleed ambient background. Drop once into your base layout.
+// The canvas sits at z-index -1 behind your content, so page text and sections
+// in normal flow render above it automatically.
+---
+
+<canvas
+  id="galaxy-bg"
+  aria-hidden="true"
+></canvas>
+
+<style>
+  #galaxy-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;          /* fallback for browsers without large-viewport units */
+    height: 100lvh;         /* fill behind the iOS status and URL bars, no barrier */
+    display: block;
+    z-index: -1;            /* behind page content */
+    pointer-events: none;
+    background: #f4f1ea;    /* match your page background so there is no flash before paint */
+  }
+</style>
+
+<script>
+  import { initGalaxyField } from "../scripts/galaxyField";
+
+  let destroy: (() => void) | null = null;
+
+  function mount() {
+    const canvas = document.getElementById("galaxy-bg") as HTMLCanvasElement | null;
+    if (!canvas) return;
+    destroy?.();
+    destroy = initGalaxyField(canvas);
+  }
+
+  function unmount() {
+    destroy?.();
+    destroy = null;
+  }
+
+  // Initial load. This alone is enough for a standard (non View Transitions) site.
+  mount();
+
+  // If you use Astro's <ClientRouter />, tear down and re-mount across navigations.
+  document.addEventListener("astro:before-swap", unmount);
+  document.addEventListener("astro:after-swap", mount);
+</script>

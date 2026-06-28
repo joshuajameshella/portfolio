@@ -28,7 +28,8 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
 	<body>
 		<Navbar />
 
-		<main class="projects">
+		<main id="main-content" class="projects">
+			<h1 class="visually-hidden">Projects</h1>
 			<section class="grid" aria-label="Projects">
 				{
 					projects.map((project) => (
@@ -53,6 +54,19 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
 	html,
 	body {
 		background: #f0eee6;
+	}
+
+	/* Visually hidden but available to assistive tech. */
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
 	}
 </style>
 

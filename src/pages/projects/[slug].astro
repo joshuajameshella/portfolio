@@ -41,12 +41,18 @@ const meta = [data.year, ...data.tags].join(' • ');
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={data.description} />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap"
+		/>
 		<title>{data.title} · joshuajameshell</title>
 	</head>
 	<body>
 		<Navbar />
 
-		<main class="post">
+		<main id="main-content" class="post">
 			<a class="back" href="/projects">
 				<svg
 					viewBox="0 0 24 24"
@@ -239,12 +245,11 @@ const meta = [data.year, ...data.tags].join(' • ');
 	   scoped .body wrapper. */
 	.body :global(p) {
 		margin: 0 0 20px;
-		font-family:
-			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-			'Times New Roman', serif;
+		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+		font-weight: 400;
 		font-size: 1.05rem;
 		line-height: 1.75;
-		color: #14141a;
+		color: #3c3c44;
 	}
 
 	.body :global(h2) {
@@ -273,12 +278,11 @@ const meta = [data.year, ...data.tags].join(' • ');
 	.body :global(ol) {
 		margin: 0 0 20px;
 		padding-left: 1.4em;
-		font-family:
-			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-			'Times New Roman', serif;
+		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+		font-weight: 400;
 		font-size: 1.05rem;
 		line-height: 1.75;
-		color: #14141a;
+		color: #3c3c44;
 	}
 
 	.body :global(li) {

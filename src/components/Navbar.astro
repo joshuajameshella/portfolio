@@ -47,6 +47,10 @@ function isActive(href: string): boolean {
 }
 ---
 
+{/* Skip link: the first focusable element, so keyboard users can jump past the
+   nav straight to the page's main content. Hidden off-screen until focused. */}
+<a class="skip-link" href="#main-content">Skip to content</a>
+
 {/*
   Liquid Glass refraction filter.
   feTurbulence (fractalNoise) plus feDisplacementMap creates a subtle lensing pass.
@@ -170,16 +174,10 @@ function isActive(href: string): boolean {
 */}
 <script is:inline>
 	(function () {
-		try {
-			var stored = localStorage.getItem('theme');
-			var prefersDark =
-				window.matchMedia &&
-				window.matchMedia('(prefers-color-scheme: dark)').matches;
-			var dark = stored ? stored === 'dark' : prefersDark;
-			document.documentElement.classList.toggle('dark', dark);
-		} catch (e) {
-			/* localStorage may be unavailable: fall back to the default light theme. */
-		}
+		// Light mode is forced site-wide: never apply the dark palette, whatever
+		// the OS appearance or any previously stored preference. Strip a stale
+		// .dark class in case one was set before this was enforced.
+		document.documentElement.classList.remove('dark');
 	})();
 </script>
 
@@ -224,6 +222,40 @@ function isActive(href: string): boolean {
 		width: 0;
 		height: 0;
 		overflow: hidden;
+	}
+
+	/* ----------------------------------------------------------------------
+	   Skip link. Sits above the viewport until it receives keyboard focus,
+	   then drops into view as the first stop in the tab order.
+	   ---------------------------------------------------------------------- */
+	.skip-link {
+		position: fixed;
+		top: -100px;
+		left: 16px;
+		z-index: 1001;
+		padding: 10px 16px;
+		border-radius: 999px;
+		background: var(--glass-bg-solid);
+		color: var(--text);
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		font-size: 0.92rem;
+		font-weight: 500;
+		text-decoration: none;
+		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+		transition: top 0.18s ease;
+	}
+
+	.skip-link:focus-visible {
+		top: 16px;
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.skip-link {
+			transition: none;
+		}
 	}
 
 	/* ----------------------------------------------------------------------

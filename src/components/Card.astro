@@ -42,10 +42,10 @@ const meta = [year, ...tags].join(' • ');
 	<div class="text">
 		<span class="num">{index}</span>
 		<p class="meta">{meta}</p>
-		<h3 class="title">{title}</h3>
+		<h2 class="title">{title}</h2>
 		<p class="desc">{description}</p>
 
-		<a class="cta" href={href}>
+		<a class="cta" href={href} aria-label={`Read ${title}`}>
 			<span>View Post</span>
 			<svg
 				viewBox="0 0 24 24"

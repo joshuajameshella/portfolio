@@ -6,11 +6,9 @@
 // reading column and prose styling of the post pages.
 // British English throughout. No em-dashes.
 
+import { Image } from 'astro:assets';
 import Navbar from '../components/Navbar.astro';
-
-const email = 'josh@hellawell.co.uk';
-const github = 'https://github.com/joshhellawell';
-const linkedin = 'https://www.linkedin.com/in/joshhellawell';
+import aboutPhoto from '../assets/about-me.png';
 ---
 
 <html lang="en">
@@ -21,48 +19,85 @@ const linkedin = 'https://www.linkedin.com/in/joshhellawell';
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="About Josh Hellawell: software, design and numbers." />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap"
+		/>
 		<title>About · joshuajameshell</title>
 	</head>
 	<body>
 		<Navbar />
 
-		<main class="about">
+		<main id="main-content" class="about">
 			<header class="head">
-				<p class="eyebrow">About</p>
-				<h1 class="title">I write software and talk about numbers</h1>
+				<Image
+					class="avatar"
+					src={aboutPhoto}
+					alt="Josh Hellawell"
+					width={320}
+					height={320}
+					loading="eager"
+				/>
+				<div class="head-text">
+					<h1 class="eyebrow">About</h1>
+					<p class="subtitle">Notes and numbers.</p>
+				</div>
 			</header>
 
 			<div class="body">
 				<p>
-					Hello, I am Josh. I build small, careful tools that try to turn data
-					into understanding. Most of my work sits where software, design and
-					numbers meet: tide charts you can feel at a glance, maps that read like
-					documents, visualisations that show their working.
+					Hi, my name is Josh, and I’m a software engineer.
 				</p>
 
 				<p>
-					I care most about restraint. The interfaces I am proudest of say as
-					little as possible and hold their information lightly, offering more
-					only when you reach for it. Getting there is slow work, and that suits
-					me. I would rather ship one quiet thing that feels right than ten that
-					merely function.
+					Like many engineers, I was born with a predisposition to prefer numbers
+					over words. So please forgive me if the writing on this website is not
+					up to your usual standards. <i>I’m hoping it will get better with time</i>.
 				</p>
 
-				<h2>What I am up to</h2>
 				<p>
-					Lately I have been collecting projects on the
-					<a href="/projects">projects</a> page and writing the occasional essay
-					over on <a href="/writing">writing</a>. Both are works in progress, and
-					I add to them when something is ready rather than to a schedule.
+					Instead, maths is where my strengths seem to lie. Which is why most of
+					the content on this website will be about economics, probability and
+					other neighbouring topics.
 				</p>
 
-				<h2>Get in touch</h2>
 				<p>
-					The best way to reach me is by email at
-					<a href={`mailto:${email}`}>{email}</a>. You can also find me on
-					<a href={github} target="_blank" rel="noopener noreferrer">GitHub</a>
-					and
-					<a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>.
+					At this point, you’re probably wondering what made me want to start a
+					personal website if I’m so bad at writing.
+				</p>
+
+				<p>Good question…</p>
+
+				<p>
+					Other than risk of public humiliation, I wanted a place to organise my
+					thoughts into ideas, and see if any of my ideas had merit.
+				</p>
+
+				<p>
+					I also thought it would be a useful way to showcase some of the cool
+					things I’m working on.
+				</p>
+
+				<p>So here we are.</p>
+
+				<p>
+					Most of what I write about will have started life as a question I
+					couldn’t stop thinking about. Sometimes that question makes it out of
+					my head and onto paper, where it either dies a noble death as I forget
+					it ever existed, or I keep mulling the idea over until it turns into
+					something worth sharing.
+				</p>
+
+				<p>
+					So if you’re the sort of person who enjoys watching someone reason their
+					way from a half-formed idea to a slightly-less-half-formed one, you’re
+					in the right place. If not, the maths might still be worth a look.
+				</p>
+
+				<p>
+					Thanks for reading, <i>or at least for scrolling this far</i>.
 				</p>
 			</div>
 		</main>
@@ -83,21 +118,47 @@ const linkedin = 'https://www.linkedin.com/in/joshhellawell';
 		margin: 0 auto;
 		padding: 140px 24px 96px;
 		color: #1f4e8c;
+		text-align: left;
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 	}
 
 	.head {
+		display: flex;
+		align-items: flex-start;
+		gap: 48px;
 		margin-bottom: 36px;
 	}
 
+	.avatar {
+		flex-shrink: 0;
+		display: block;
+		width: 160px;
+		height: 160px;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	.head-text {
+		min-width: 0;
+	}
+
 	.eyebrow {
-		margin: 0 0 12px;
-		font-size: 0.8rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: #615a51;
+		margin: 0 0 20px;
+		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+		font-size: 2.4rem;
+		font-weight: 400;
+		line-height: 1.1;
+		color: #14141a;
+	}
+
+	.subtitle {
+		margin: 0;
+		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+		font-weight: 400;
+		font-size: 1.05rem;
+		line-height: 1.4;
+		color: #6a6a72;
 	}
 
 	.title {
@@ -114,12 +175,11 @@ const linkedin = 'https://www.linkedin.com/in/joshhellawell';
 
 	.body p {
 		margin: 0 0 20px;
-		font-family:
-			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-			'Times New Roman', serif;
+		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+		font-weight: 400;
 		font-size: 1.05rem;
 		line-height: 1.75;
-		color: #14141a;
+		color: #3c3c44;
 	}
 
 	.body h2 {
@@ -145,6 +205,25 @@ const linkedin = 'https://www.linkedin.com/in/joshhellawell';
 	@media (max-width: 768px) {
 		.about {
 			padding-top: 120px;
+		}
+
+		.head {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 20px;
+		}
+
+		.avatar {
+			width: 120px;
+			height: 120px;
+		}
+
+		.eyebrow {
+			font-size: 2rem;
+		}
+
+		.subtitle {
+			font-size: 1rem;
 		}
 
 		.title {
