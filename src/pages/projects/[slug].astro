@@ -1,0 +1,324 @@
+---
+// src/pages/projects/[slug].astro
+//
+// Individual project post. One static page is generated per project from the
+// shared data in src/data/projects.ts, so every card on the index links to a
+// real page here. Mirrors the document structure of the other pages (cream
+// background plus floating navbar).
+// British English throughout. No em-dashes.
+
+import { getCollection, render } from 'astro:content';
+import Navbar from '../../components/Navbar.astro';
+
+// One route per project. The entry id (the Markdown filename) becomes the slug,
+// so tidal.md is served at /projects/tidal.
+export async function getStaticPaths() {
+	const projects = await getCollection('projects');
+	return projects.map((project) => ({
+		params: { slug: project.id },
+		props: { project },
+	}));
+}
+
+const { project } = Astro.props;
+const { data } = project;
+
+// Render the Markdown body to a <Content /> component.
+const { Content } = await render(project);
+
+const image = data.image?.src;
+const hasImage = Boolean(image);
+
+// Year and tags joined with bullet separators, matching the card meta line.
+const meta = [data.year, ...data.tags].join(' • ');
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content={data.description} />
+		<title>{data.title} · joshuajameshell</title>
+	</head>
+	<body>
+		<Navbar />
+
+		<main class="post">
+			<a class="back" href="/projects">
+				<svg
+					viewBox="0 0 24 24"
+					width="16"
+					height="16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M19 12H5" />
+					<path d="m11 18-6-6 6-6" />
+				</svg>
+				<span>All projects</span>
+			</a>
+
+			<header class="head">
+				<span class="num">{data.index}</span>
+				<p class="meta">{meta}</p>
+				<h1 class="title">{data.title}</h1>
+				<p class="lede">{data.description}</p>
+			</header>
+
+			<div
+				class={hasImage ? 'hero' : 'hero placeholder'}
+				style={hasImage ? `background-image: url('${image}')` : undefined}
+				role={hasImage ? 'img' : undefined}
+				aria-label={hasImage ? data.imageAlt : undefined}
+			>
+				{
+					!hasImage && (
+						<div class="shapes" aria-hidden="true">
+							<span class="shape sq" />
+							<span class="shape ring" />
+							<span class="shape dot" />
+						</div>
+					)
+				}
+			</div>
+
+			<article class="body">
+				<Content />
+			</article>
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		background: #f0eee6;
+	}
+</style>
+
+<style>
+	.post {
+		/* Clear the fixed navbar (top: 24px) and keep the column readable. */
+		max-width: 760px;
+		margin: 0 auto;
+		padding: 140px 24px 96px;
+		color: #1f4e8c;
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+
+	/* Back link to the index. */
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 32px;
+		font-size: 0.82rem;
+		font-weight: 500;
+		letter-spacing: 0.02em;
+		text-decoration: none;
+		color: #615a51;
+		transition: color 0.18s ease;
+	}
+
+	.back:hover {
+		color: #1f4e8c;
+	}
+
+	.head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 14px;
+		margin-bottom: 36px;
+	}
+
+	/* Number pill, matching the card. */
+	.num {
+		padding: 4px 12px;
+		border: 1px solid #c3d2e6;
+		border-radius: 999px;
+		font-size: 0.78rem;
+		font-weight: 500;
+		line-height: 1;
+	}
+
+	.meta {
+		margin: 0;
+		font-size: 0.82rem;
+		letter-spacing: 0.04em;
+	}
+
+	.title {
+		margin: 0;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 2.6rem;
+		font-weight: 500;
+		line-height: 1.1;
+		color: #14141a;
+	}
+
+	.lede {
+		margin: 0;
+		max-width: 56ch;
+		font-size: 1.05rem;
+		line-height: 1.6;
+		color: #615a51;
+	}
+
+	/* Hero media: a wide banner echoing the card's media frame. */
+	.hero {
+		position: relative;
+		height: 360px;
+		margin-bottom: 44px;
+		border-radius: 18px;
+		background-size: cover;
+		background-position: center;
+		box-shadow: 0 18px 40px rgba(20, 36, 68, 0.1);
+		overflow: hidden;
+	}
+
+	/* Placeholder gradient and shapes, identical in spirit to the card. */
+	.placeholder {
+		background:
+			radial-gradient(
+				120% 120% at 18% 12%,
+				rgba(15, 39, 71, 0) 38%,
+				rgba(15, 39, 71, 0.5) 100%
+			),
+			linear-gradient(
+				135deg,
+				#11294a 0%,
+				#1f4e8c 42%,
+				#c66a2e 80%,
+				#e0902f 100%
+			);
+	}
+
+	.shapes {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 28px;
+	}
+
+	.shape {
+		width: 40px;
+		height: 40px;
+	}
+
+	.shape.sq {
+		background: #fff;
+		border-radius: 10px;
+	}
+
+	.shape.ring {
+		background: transparent;
+		border: 3px solid #fff;
+		border-radius: 999px;
+	}
+
+	.shape.dot {
+		background: #fff;
+		border-radius: 999px;
+	}
+
+	/* Body copy. The Markdown is injected via <Content />, so these elements do
+	   not carry Astro's scoping attribute: target them with :global() under the
+	   scoped .body wrapper. */
+	.body :global(p) {
+		margin: 0 0 20px;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 1.05rem;
+		line-height: 1.75;
+		color: #14141a;
+	}
+
+	.body :global(h2) {
+		margin: 40px 0 14px;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 1.4rem;
+		font-weight: 600;
+		line-height: 1.25;
+		color: #14141a;
+	}
+
+	.body :global(h3) {
+		margin: 32px 0 12px;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 1.15rem;
+		font-weight: 600;
+		color: #14141a;
+	}
+
+	/* Lists, quotes and links so longer posts stay readable. */
+	.body :global(ul),
+	.body :global(ol) {
+		margin: 0 0 20px;
+		padding-left: 1.4em;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 1.05rem;
+		line-height: 1.75;
+		color: #14141a;
+	}
+
+	.body :global(li) {
+		margin: 0 0 6px;
+	}
+
+	.body :global(a) {
+		color: #1f4e8c;
+		text-underline-offset: 2px;
+	}
+
+	.body :global(blockquote) {
+		margin: 0 0 20px;
+		padding-left: 18px;
+		border-left: 3px solid #c3d2e6;
+		font-style: italic;
+		color: #615a51;
+	}
+
+	.body :global(img) {
+		max-width: 100%;
+		height: auto;
+		border-radius: 12px;
+	}
+
+	.body :global(> *:last-child) {
+		margin-bottom: 0;
+	}
+
+	@media (max-width: 768px) {
+		.post {
+			padding-top: 120px;
+		}
+
+		.title {
+			font-size: 2.1rem;
+		}
+
+		.hero {
+			height: 240px;
+		}
+	}
+</style>

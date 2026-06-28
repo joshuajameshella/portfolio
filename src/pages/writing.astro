@@ -1,0 +1,99 @@
+---
+// src/pages/writing.astro
+//
+// Writing index: a responsive grid of hero cards, sharing the Card component
+// with the projects index. Mirrors the standalone document structure of the
+// other pages (cream background plus floating navbar).
+// British English throughout. No em-dashes.
+
+import { getCollection } from 'astro:content';
+import Navbar from '../components/Navbar.astro';
+import Card from '../components/Card.astro';
+
+// Published articles, ordered by their index field ("01", "02", ...) so the
+// grid reads in the same deliberate order regardless of file system order.
+const articles = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+	(a, b) => a.data.index.localeCompare(b.data.index)
+);
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content="Writing by Josh Hellawell on software, design and numbers." />
+		<title>Writing · joshuajameshell</title>
+	</head>
+	<body>
+		<Navbar />
+
+		<main class="writing">
+			<section class="grid" aria-label="Writing">
+				{
+					articles.map((article) => (
+						<Card
+							index={article.data.index}
+							year={article.data.year}
+							tags={article.data.tags}
+							title={article.data.title}
+							description={article.data.description}
+							href={`/writing/${article.id}`}
+							image={article.data.image?.src}
+							imageAlt={article.data.imageAlt}
+						/>
+					))
+				}
+			</section>
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		background: #f0eee6;
+	}
+</style>
+
+<style>
+	.writing {
+		/* Clear the fixed navbar (top: 24px) and give the page breathing room. */
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 140px 24px 80px;
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+
+	/* Responsive grid: the column count follows the viewport. auto-fit packs in
+	   as many tracks as fit at --card-min wide, then stretches them to share the
+	   row (1fr each). Matches the projects index. */
+	.grid {
+		--card-min: 560px;
+
+		display: grid;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, var(--card-min)), 1fr)
+		);
+		justify-items: center;
+		gap: 56px 40px;
+	}
+
+	/* Below 1800px, force a single card per row. The multi-column auto-fit grid
+	   above only kicks in on very wide (1800px+) screens. */
+	@media (max-width: 1799.98px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 768px) {
+		.writing {
+			padding-top: 120px;
+		}
+	}
+</style>

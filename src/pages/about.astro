@@ -1,0 +1,154 @@
+---
+// src/pages/about.astro
+//
+// About page: a short static profile. Mirrors the standalone document structure
+// of the other pages (cream background plus floating navbar) and shares the
+// reading column and prose styling of the post pages.
+// British English throughout. No em-dashes.
+
+import Navbar from '../components/Navbar.astro';
+
+const email = 'josh@hellawell.co.uk';
+const github = 'https://github.com/joshhellawell';
+const linkedin = 'https://www.linkedin.com/in/joshhellawell';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content="About Josh Hellawell: software, design and numbers." />
+		<title>About · joshuajameshell</title>
+	</head>
+	<body>
+		<Navbar />
+
+		<main class="about">
+			<header class="head">
+				<p class="eyebrow">About</p>
+				<h1 class="title">I write software and talk about numbers</h1>
+			</header>
+
+			<div class="body">
+				<p>
+					Hello, I am Josh. I build small, careful tools that try to turn data
+					into understanding. Most of my work sits where software, design and
+					numbers meet: tide charts you can feel at a glance, maps that read like
+					documents, visualisations that show their working.
+				</p>
+
+				<p>
+					I care most about restraint. The interfaces I am proudest of say as
+					little as possible and hold their information lightly, offering more
+					only when you reach for it. Getting there is slow work, and that suits
+					me. I would rather ship one quiet thing that feels right than ten that
+					merely function.
+				</p>
+
+				<h2>What I am up to</h2>
+				<p>
+					Lately I have been collecting projects on the
+					<a href="/projects">projects</a> page and writing the occasional essay
+					over on <a href="/writing">writing</a>. Both are works in progress, and
+					I add to them when something is ready rather than to a schedule.
+				</p>
+
+				<h2>Get in touch</h2>
+				<p>
+					The best way to reach me is by email at
+					<a href={`mailto:${email}`}>{email}</a>. You can also find me on
+					<a href={github} target="_blank" rel="noopener noreferrer">GitHub</a>
+					and
+					<a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>.
+				</p>
+			</div>
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		background: #f0eee6;
+	}
+</style>
+
+<style>
+	.about {
+		/* Clear the fixed navbar (top: 24px) and keep the column readable. */
+		max-width: 760px;
+		margin: 0 auto;
+		padding: 140px 24px 96px;
+		color: #1f4e8c;
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+
+	.head {
+		margin-bottom: 36px;
+	}
+
+	.eyebrow {
+		margin: 0 0 12px;
+		font-size: 0.8rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #615a51;
+	}
+
+	.title {
+		margin: 0;
+		max-width: 18ch;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 2.6rem;
+		font-weight: 500;
+		line-height: 1.1;
+		color: #14141a;
+	}
+
+	.body p {
+		margin: 0 0 20px;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 1.05rem;
+		line-height: 1.75;
+		color: #14141a;
+	}
+
+	.body h2 {
+		margin: 40px 0 14px;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-size: 1.4rem;
+		font-weight: 600;
+		line-height: 1.25;
+		color: #14141a;
+	}
+
+	.body a {
+		color: #1f4e8c;
+		text-underline-offset: 2px;
+	}
+
+	.body p:last-child {
+		margin-bottom: 0;
+	}
+
+	@media (max-width: 768px) {
+		.about {
+			padding-top: 120px;
+		}
+
+		.title {
+			font-size: 2.1rem;
+		}
+	}
+</style>

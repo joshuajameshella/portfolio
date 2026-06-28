@@ -1,0 +1,102 @@
+---
+// src/pages/projects.astro
+//
+// Projects index: a responsive grid of hero cards. Mirrors the standalone
+// document structure of index.astro (ambient background plus floating navbar).
+// British English throughout. No em-dashes.
+
+import { getCollection } from 'astro:content';
+import Navbar from '../components/Navbar.astro';
+import Card from '../components/Card.astro';
+
+// Pull every published project from the content collection. Drafts are kept out
+// of the index, and the cards are ordered by their index field ("01", "02", ...)
+// so the grid reads in the same deliberate order regardless of file system order.
+const projects = (await getCollection('projects', ({ data }) => !data.draft))
+	.sort((a, b) => a.data.index.localeCompare(b.data.index));
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="generator" content={Astro.generator} />
+		<title>Projects · joshuajameshell</title>
+	</head>
+	<body>
+		<Navbar />
+
+		<main class="projects">
+			<section class="grid" aria-label="Projects">
+				{
+					projects.map((project) => (
+						<Card
+							index={project.data.index}
+							year={project.data.year}
+							tags={project.data.tags}
+							title={project.data.title}
+							description={project.data.description}
+							href={`/projects/${project.id}`}
+							image={project.data.image?.src}
+							imageAlt={project.data.imageAlt}
+						/>
+					))
+				}
+			</section>
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		background: #f0eee6;
+	}
+</style>
+
+<style>
+	.projects {
+		/* Clear the fixed navbar (top: 24px) and give the page breathing room. */
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 140px 24px 80px;
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+
+	/* Responsive grid: the column count follows the viewport. auto-fit packs in
+	   as many tracks as fit at --card-min wide, then stretches them to share the
+	   row (1fr each). Lower --card-min for more columns, raise it for fewer.
+	   The min(100%, ...) floor keeps a single card from overflowing narrow
+	   viewports; justify-items: center keeps a partly filled final row tidy. */
+	.grid {
+		/* Minimum card width before the grid wraps to fewer columns. The split
+		   card layout gets tight below roughly 520px on desktop, so treat that
+		   as a practical floor for this value. */
+		--card-min: 560px;
+
+		display: grid;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, var(--card-min)), 1fr)
+		);
+		justify-items: center;
+		gap: 56px 40px;
+	}
+
+	/* Below 1800px, force a single card per row. The multi-column auto-fit grid
+	   above only kicks in on very wide (1800px+) screens. */
+	@media (max-width: 1799.98px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 768px) {
+		.projects {
+			padding-top: 120px;
+		}
+	}
+</style>

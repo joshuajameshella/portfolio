@@ -26,14 +26,25 @@ const {
 	logoSrc = shortLogo,
 	logoAlt = 'Josh Hellawell home',
 	links = [
-		{ label: 'Projects', href: '#projects' },
-		{ label: 'Writing', href: '#writing' },
-		{ label: 'About', href: '#about' },
+		{ label: 'Projects', href: '/projects' },
+		{ label: 'Writing', href: '/writing' },
+		{ label: 'About', href: '/about' },
 	],
-	github = 'https://github.com/joshhellawell',
-	linkedin = 'https://www.linkedin.com/in/joshhellawell',
+	github = 'https://github.com/joshuajameshella',
+	linkedin = 'https://www.linkedin.com/in/joshuajameshell/',
 	email = 'josh@hellawell.co.uk',
 } = Astro.props;
+
+// Work out which link matches the page currently being viewed so the bar can
+// highlight it. Trailing slashes are stripped so "/projects" and "/projects/"
+// match. In-page anchor links (href starting with "#") are never marked active.
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+
+function isActive(href: string): boolean {
+	if (href.startsWith('#')) return false;
+	const target = href.replace(/\/+$/, '') || '/';
+	return target === '/' ? currentPath === '/' : currentPath === target;
+}
 ---
 
 {/*
@@ -75,7 +86,7 @@ const {
 
 			<nav class="links" aria-label="Primary">
 				{links.map((link) => (
-					<a href={link.href}>{link.label}</a>
+					<a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
 				))}
 			</nav>
 		</div>
@@ -124,7 +135,7 @@ const {
 	<div class="mobile glass" id="navbar-mobile" data-mobile-sheet hidden>
 		<nav class="mobile-links" aria-label="Primary mobile">
 			{links.map((link) => (
-				<a href={link.href}>{link.label}</a>
+				<a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
 			))}
 		</nav>
 		<nav class="mobile-social" aria-label="Social">
@@ -349,6 +360,14 @@ const {
 		background: var(--text-hover-bg);
 	}
 
+	/* Active page: a persistent filled pill so the current section stands out
+	   from the muted, unselected links. */
+	.links a[aria-current='page'] {
+		color: var(--text);
+		background: var(--text-hover-bg);
+		font-weight: 600;
+	}
+
 	/* Icon-only social links: GitHub, LinkedIn, Email. */
 	.icon-link {
 		display: inline-flex;
@@ -443,6 +462,12 @@ const {
 	.mobile-links a:hover {
 		color: var(--text);
 		background: var(--text-hover-bg);
+	}
+
+	.mobile-links a[aria-current='page'] {
+		color: var(--text);
+		background: var(--text-hover-bg);
+		font-weight: 600;
 	}
 
 	/* Social icons: a row along the bottom of the sheet, divided from the links. */
