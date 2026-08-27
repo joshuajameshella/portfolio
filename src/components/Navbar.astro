@@ -657,4 +657,39 @@ function isActive(href: string): boolean {
 			closeSheet();
 		}
 	});
+
+	// Easter egg: a greeting for anyone curious enough to open the console.
+	// Styled with the site's amber accent. Guarded so it only prints once even
+	// if the script is re-evaluated by View Transitions.
+	if (!(window as any).__greeted) {
+		(window as any).__greeted = true;
+
+		const art = [
+			'         _____',
+			'       /       \\',
+			'      |  o   o  |',
+			'      |    ^    |',
+			'      |  \\___/  |',
+			'     /|         |\\',
+			'    / |         | \\',
+			'   |  |         |  |',
+			'    \\ |_________| /',
+			'      |__|   |__|',
+		].join('\n');
+
+		const artStyle =
+			'color:#d98a2b;font-family:monospace;font-size:12px;line-height:1.2;';
+		const heading =
+			'color:#d98a2b;font-size:15px;font-weight:600;' +
+			"font-family:'Iowan Old Style',Palatino,Georgia,serif;";
+		const body = 'color:#615a51;font-size:12px;line-height:1.6;';
+
+		console.log('%c' + art, artStyle);
+		console.log(
+			'%c✦ Hello, from the console! %c\n\n' +
+				"Caught you snooping around behind the curtain! Hopefully there aren't any errors in here...",
+			heading,
+			body
+		);
+	}
 </script>

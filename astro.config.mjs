@@ -4,6 +4,6 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://joshuajameshell.com',
+  site: 'https://joshuajameshell.co.uk',
   integrations: [sitemap()],
 });

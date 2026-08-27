@@ -210,7 +210,11 @@ export function initChladniField(
 
   function targetCount(): number {
     if (!opt.scaleByViewport) return opt.count;
-    const scale = Math.max(0.5, Math.min(1, (W * H) / (1920 * 1080)));
+    // Scale by area so dots-per-pixel stays constant down to phone size. A
+    // higher floor (previously 0.5) packed desktop-half counts into a phone
+    // viewport: ~3x the density, which also inflates every particle's boids
+    // neighbour search — the two together made mobile unusably slow.
+    const scale = Math.max(0.1, Math.min(1, (W * H) / (1920 * 1080)));
     return Math.round(opt.count * scale);
   }
 

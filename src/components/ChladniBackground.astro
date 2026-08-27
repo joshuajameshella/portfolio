@@ -40,11 +40,18 @@ const {
 <style>
   #chladni-bg {
     position: fixed;
-    top: 0;
+    /* iOS Safari lays the page out inside the safe areas (status bar, URL
+       toolbar) even with viewport-fit=cover, which cut the animation off in a
+       hard line under the clock and above the address bar. Overscan instead:
+       pull the canvas up past the top inset and give it enough extra height
+       that its edges land offscreen in every toolbar state. On desktop the
+       insets are 0, so this collapses to exactly top: 0 / height: 100lvh. */
+    top: 0;                 /* fallback for browsers without env() */
+    top: calc(-1 * env(safe-area-inset-top, 0px));
     left: 0;
     width: 100vw;
     height: 100vh;          /* fallback for browsers without large-viewport units */
-    height: 100lvh;         /* fill behind the iOS status and URL bars, no barrier */
+    height: calc(100lvh + 2 * (env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
     display: block;
     z-index: -1;            /* behind page content */
     pointer-events: none;

@@ -49,6 +49,9 @@ const stars = Array.from({ length: 60 }, () => ({
 						/>
 					))
 				}
+				{/* A single trail-less shooting star, repositioned and replayed by
+				    the script below every few seconds at a random spot. */}
+				<span class="shooting-star" id="shooting-star"></span>
 			</div>
 
 			{/* Centre copy. */}
@@ -57,20 +60,7 @@ const stars = Array.from({ length: 60 }, () => ({
 				<p class="subtitle">Houston, we have a problem...</p>
 				<a class="cta" href="/">
 					<span>Go Home</span>
-					<svg
-						viewBox="0 0 24 24"
-						width="16"
-						height="16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M5 12h14" />
-						<path d="m13 6 6 6-6 6" />
-					</svg>
+					<span class="rocket" aria-hidden="true">🚀</span>
 				</a>
 			</div>
 
@@ -163,6 +153,62 @@ const stars = Array.from({ length: 60 }, () => ({
 		}
 	}
 
+	/* ---- Shooting star ------------------------------------------------------ */
+	/* A bright trail-less dot. Hidden until the script gives it a position and
+	   replays the streak animation. Position is set inline by the script. */
+	.shooting-star {
+		position: absolute;
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: #d98a2b;
+		box-shadow:
+			0 0 6px 2px rgba(217, 138, 43, 0.9),
+			0 0 14px 5px rgba(217, 138, 43, 0.5);
+		opacity: 0;
+	}
+
+	/* Semi-transparent trail streaming out behind the head, rotated to lie along
+	   the travel direction (down and right, ~33 degrees below horizontal). The
+	   gradient fades from clear at the tail to amber where it meets the dot. */
+	.shooting-star::before {
+		content: '';
+		position: absolute;
+		top: 1.5px;
+		right: 2.5px;
+		width: 70px;
+		height: 2px;
+		transform-origin: right center;
+		transform: rotate(33deg);
+		border-radius: 2px;
+		background: linear-gradient(
+			to right,
+			rgba(217, 138, 43, 0),
+			rgba(217, 138, 43, 0.55)
+		);
+	}
+
+	/* One quick streak: fade in, slide a short distance, fade out. */
+	.shooting-star.shoot {
+		animation: shoot 1.9s ease-out forwards;
+	}
+
+	/* Travel keeps the 340:220 ratio so the path stays aligned with the trail's
+	   33-degree tilt. */
+	@keyframes shoot {
+		0% {
+			transform: translate(0, 0);
+			opacity: 0;
+		}
+		15% {
+			opacity: 1;
+		}
+		100% {
+			transform: translate(510px, 330px);
+			opacity: 0;
+		}
+	}
+
 	/* ---- Centre copy -------------------------------------------------------- */
 	.copy {
 		position: relative;
@@ -217,6 +263,12 @@ const stars = Array.from({ length: 60 }, () => ({
 			color 0.18s ease;
 	}
 
+	/* Rocket sits where the arrow used to, scaled up beyond the button text. */
+	.rocket {
+		font-size: 1.4rem;
+		line-height: 1;
+	}
+
 	.cta:hover {
 		background: #1f4e8c;
 		color: #f7f7f8;
@@ -247,8 +299,34 @@ const stars = Array.from({ length: 60 }, () => ({
 			opacity: 0.7;
 		}
 
+		.shooting-star {
+			display: none;
+		}
+
 		.cta {
 			transition: none;
 		}
 	}
 </style>
+
+<script>
+	// Trail-less shooting star: every 3 seconds, drop it at a random spot in the
+	// upper portion of the screen and replay a short streak. Restarting the CSS
+	// animation needs the class removed, a reflow, then re-added.
+	const star = document.getElementById('shooting-star');
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	if (star && !reduceMotion) {
+		const shoot = () => {
+			star.classList.remove('shoot');
+			// Keep it clear of the very edges so the streak stays on screen.
+			star.style.top = 5 + Math.random() * 55 + '%';
+			star.style.left = 10 + Math.random() * 70 + '%';
+			void star.offsetWidth; // force reflow so the animation restarts
+			star.classList.add('shoot');
+		};
+
+		shoot();
+		setInterval(shoot, 3000);
+	}
+</script>
