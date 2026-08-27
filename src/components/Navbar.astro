@@ -1,7 +1,8 @@
 ---
-// Tourera Liquid Glass navigation bar.
-// Self-contained Astro component: scoped styles, CSS custom properties for theming,
-// and vanilla TypeScript for the theme toggle and mobile menu.
+// Floating frosted-glass navigation pill.
+// Self-contained Astro component: scoped styles, CSS custom properties for
+// theming, and vanilla TypeScript for the mobile menu (open and close, scrim,
+// Escape and tap-outside to dismiss, focus trap and return, scroll lock).
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
@@ -135,36 +136,55 @@ function isActive(href: string): boolean {
 		</nav>
 	</div>
 
-	{/* Mobile sheet. Glass dropdown: right-aligned links, social icons along the bottom. */}
+	{/*
+	  Mobile menu panel. Sits directly beneath the pill at the same width so the
+	  two read as one object (Gestalt: common region and alignment). Primary
+	  links are full-width rows with a generous hit area; social links sit
+	  beneath a hairline as labelled secondary actions.
+	*/}
 	<div class="mobile glass" id="navbar-mobile" data-mobile-sheet hidden>
 		<nav class="mobile-links" aria-label="Primary mobile">
 			{links.map((link) => (
-				<a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
+				<a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>
+					<span class="mobile-dot" aria-hidden="true"></span>
+					{link.label}
+				</a>
 			))}
 		</nav>
 		<nav class="mobile-social" aria-label="Social">
-			<a class="icon-link" href={github} aria-label="GitHub" target="_blank" rel="noopener noreferrer">
-				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<a class="mobile-chip" href={github} target="_blank" rel="noopener noreferrer">
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
 					<path d="M9 18c-4.51 2-5-2-7-2" />
 				</svg>
+				<span>GitHub</span>
 			</a>
-			<a class="icon-link" href={linkedin} aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
-				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<a class="mobile-chip" href={linkedin} target="_blank" rel="noopener noreferrer">
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
 					<rect x="2" y="9" width="4" height="12" />
 					<circle cx="4" cy="4" r="2" />
 				</svg>
+				<span>LinkedIn</span>
 			</a>
-			<a class="icon-link" href={`mailto:${email}`} aria-label="Email">
-				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<a class="mobile-chip" href={`mailto:${email}`}>
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<rect x="2" y="4" width="20" height="16" rx="2" />
 					<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
 				</svg>
+				<span>Email</span>
 			</a>
 		</nav>
 	</div>
 </header>
+
+{/*
+  Scrim behind the open mobile menu. Dims and softens the page so the menu is
+  the only thing in focus, and gives a tap-anywhere-to-dismiss target. Lives
+  outside the header because the header's transform would otherwise become the
+  containing block for a fixed-position child.
+*/}
+<div class="scrim" data-menu-scrim hidden></div>
 
 {/*
   No flash of incorrect theme.
@@ -187,22 +207,29 @@ function isActive(href: string): boolean {
 	   ---------------------------------------------------------------------- */
 	:global(html) {
 		--glass-bg: rgba(255, 255, 255, 0.5);
-		--glass-bg-solid: #f7f7f8;
+		/* The mobile panel floats over page content, so it needs a denser fill
+		   than the bar to stay legible (see .mobile). */
+		--glass-bg-panel: rgba(250, 249, 245, 0.88);
+		--glass-bg-solid: #faf9f5;
 		--glass-edge: rgba(255, 255, 255, 0.6);
 		--glass-edge-soft: rgba(255, 255, 255, 0.05);
-		--text: #14141a;
-		--text-muted: rgba(20, 20, 26, 0.62);
-		--text-hover-bg: rgba(20, 20, 26, 0.06);
-		--divider: rgba(20, 20, 26, 0.14);
+		--text: #1f1b16;
+		--text-muted: #615a51;
+		--text-hover-bg: rgba(31, 27, 22, 0.06);
+		--divider: rgba(31, 27, 22, 0.12);
+		--accent: #d98a2b;
+		--accent-strong: #b26a1a;
 		--cta-bg: #ffffff;
-		--cta-text: #14141a;
-		--toggle-track: rgba(20, 20, 26, 0.06);
+		--cta-text: #1f1b16;
+		--toggle-track: rgba(31, 27, 22, 0.06);
 		--toggle-active: rgba(255, 255, 255, 0.9);
-		--focus-ring: #1f6feb;
+		--scrim: rgba(31, 27, 22, 0.22);
+		--focus-ring: #b26a1a;
 	}
 
 	:global(html.dark) {
 		--glass-bg: rgba(20, 20, 22, 0.4);
+		--glass-bg-panel: rgba(26, 26, 30, 0.9);
 		--glass-bg-solid: #1a1a1e;
 		--glass-edge: rgba(255, 255, 255, 0.28);
 		--glass-edge-soft: rgba(255, 255, 255, 0.03);
@@ -214,7 +241,8 @@ function isActive(href: string): boolean {
 		--cta-text: #14141a;
 		--toggle-track: rgba(255, 255, 255, 0.08);
 		--toggle-active: rgba(255, 255, 255, 0.16);
-		--focus-ring: #6ea8ff;
+		--scrim: rgba(0, 0, 0, 0.45);
+		--focus-ring: #d98a2b;
 	}
 
 	.glass-filter-defs {
@@ -420,19 +448,27 @@ function isActive(href: string): boolean {
 		background: var(--text-hover-bg);
 	}
 
-	/* Hamburger: hidden until the mobile breakpoint. */
+	/* Hamburger: hidden until the mobile breakpoint. A 44px circle so the
+	   target meets the recommended minimum touch size and echoes the pill. */
 	.hamburger {
 		display: none;
 		flex-direction: column;
 		justify-content: center;
 		gap: 5px;
-		width: 40px;
-		height: 38px;
-		padding: 0 9px;
+		width: 44px;
+		height: 44px;
+		padding: 0 12px;
 		border: 0;
-		border-radius: 12px;
+		border-radius: 999px;
 		background: var(--toggle-track);
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		transition: background-color 0.18s ease;
+	}
+
+	.hamburger:hover,
+	.hamburger[aria-expanded='true'] {
+		background: var(--text-hover-bg);
 	}
 
 	.hamburger span {
@@ -456,77 +492,155 @@ function isActive(href: string): boolean {
 		transform: translateY(-7px) rotate(-45deg);
 	}
 
-	/* Mobile sheet: a compact panel that hugs the right edge, under the hamburger. */
+	/* ----------------------------------------------------------------------
+	   Mobile menu panel.
+	   Full pill width, directly beneath the bar, denser glass than the bar so
+	   it stays legible over cards and imagery. Capped to the viewport and
+	   scrollable inside so it never runs off screen on short phones.
+	   ---------------------------------------------------------------------- */
 	.mobile {
 		display: none;
-		width: fit-content;
-		min-width: 170px;
-		max-width: 100%;
-		margin-top: 10px;
-		margin-left: auto;
-		padding: 10px;
-		border-radius: 22px;
+		box-sizing: border-box;
+		width: 100%;
+		margin-top: 8px;
+		padding: 8px;
+		border-radius: 24px;
+		/* Reset the bar's row layout inherited from .glass. */
 		flex-direction: column;
-		transform-origin: top right;
+		align-items: stretch;
+		justify-content: flex-start;
+		gap: 0;
+		background: var(--glass-bg-panel);
+		max-height: calc(100dvh - 24px - 64px - 8px - 16px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		transform-origin: top center;
 	}
 
-	/* Links: stacked and centred. */
+	/* Primary links: full-width rows, left-aligned, minimum 48px tall. */
 	.mobile-links {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
 		gap: 2px;
 	}
 
 	.mobile-links a {
-		padding: 12px 14px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 48px;
+		padding: 0 16px;
+		border-radius: 16px;
+		text-decoration: none;
+		font-size: 1.05rem;
+		font-weight: 500;
+		color: var(--text);
+		-webkit-tap-highlight-color: transparent;
+		transition: background-color 0.18s ease;
+	}
+
+	.mobile-links a:hover,
+	.mobile-links a:active {
+		background: var(--text-hover-bg);
+	}
+
+	/* Current page: an amber dot marks the section you are already in, the
+	   site's single accent doing the one job it has here. */
+	.mobile-dot {
+		flex: none;
+		width: 6px;
+		height: 6px;
+		border-radius: 999px;
+		background: var(--accent);
+		opacity: 0;
+		transform: scale(0.5);
+		transition:
+			opacity 0.18s ease,
+			transform 0.18s ease;
+	}
+
+	.mobile-links a[aria-current='page'] {
+		font-weight: 600;
+	}
+
+	.mobile-links a[aria-current='page'] .mobile-dot {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	/* Social links: labelled chips in a single row beneath a hairline, so
+	   they read as secondary and no icon needs decoding. */
+	.mobile-social {
+		display: flex;
+		gap: 4px;
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid var(--divider);
+	}
+
+	.mobile-chip {
+		flex: 1 1 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 10px;
 		border-radius: 14px;
 		text-decoration: none;
-		font-size: 1rem;
+		font-size: 0.88rem;
 		font-weight: 500;
-		text-align: center;
 		color: var(--text-muted);
+		-webkit-tap-highlight-color: transparent;
 		transition:
 			color 0.18s ease,
 			background-color 0.18s ease;
 	}
 
-	.mobile-links a:hover {
+	.mobile-chip:hover,
+	.mobile-chip:active {
 		color: var(--text);
 		background: var(--text-hover-bg);
 	}
 
-	.mobile-links a[aria-current='page'] {
-		color: var(--text);
-		background: var(--text-hover-bg);
-		font-weight: 600;
+	/* Scrim: fixed, full viewport, beneath the header. */
+	.scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 999;
+		background: var(--scrim);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
 	}
 
-	/* Social icons: a row along the bottom of the sheet, divided from the links. */
-	.mobile-social {
-		display: flex;
-		justify-content: center;
-		gap: 4px;
-		margin-top: 8px;
-		padding-top: 10px;
-		border-top: 1px solid var(--divider);
+	.scrim[hidden] {
+		display: none;
 	}
 
-	/* Open and close animation for the sheet. */
+	/* Open and close animation for the panel and scrim. Ease-out on entry,
+	   ease-in on exit, and the exit is shorter so dismissal feels immediate. */
 	.mobile[data-open] {
 		display: flex;
-		animation: sheet-in 0.22s ease both;
+		animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 	}
 
 	.mobile[data-closing] {
 		display: flex;
-		animation: sheet-out 0.18s ease both;
+		animation: sheet-out 0.16s ease-in both;
+	}
+
+	.scrim[data-open] {
+		animation: scrim-in 0.22s ease-out both;
+	}
+
+	.scrim[data-closing] {
+		animation: scrim-out 0.16s ease-in both;
 	}
 
 	@keyframes sheet-in {
 		from {
 			opacity: 0;
-			transform: translateY(-8px) scale(0.98);
+			transform: translateY(-6px) scale(0.98);
 		}
 		to {
 			opacity: 1;
@@ -541,7 +655,25 @@ function isActive(href: string): boolean {
 		}
 		to {
 			opacity: 0;
-			transform: translateY(-8px) scale(0.98);
+			transform: translateY(-6px) scale(0.98);
+		}
+	}
+
+	@keyframes scrim-in {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	@keyframes scrim-out {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
 		}
 	}
 
@@ -557,14 +689,24 @@ function isActive(href: string): boolean {
 		outline-offset: 2px;
 	}
 
+	/* Inside the panel the outline sits within the row, so it is never
+	   clipped by the panel's overflow. */
+	.mobile a:focus-visible {
+		outline-offset: -2px;
+	}
+
 	/* ----------------------------------------------------------------------
-	   Mobile breakpoint: the bar becomes a fixed full-width pill with the logo
-	   on the left and the hamburger on the right. The links and social icons
-	   move into the dropdown sheet.
+	   Mobile breakpoint: the bar becomes a full-width pill (viewport minus a
+	   16px gutter each side) with the logo on the left and the hamburger on
+	   the right. The links and social icons move into the panel beneath it.
 	   ---------------------------------------------------------------------- */
 	@media (max-width: 768px) {
 		.navbar {
-			width: 70%;
+			top: 16px;
+			width: calc(100% - 32px);
+		}
+		.glass {
+			padding: 8px 8px 8px 16px;
 		}
 		.links,
 		.divider,
@@ -583,11 +725,17 @@ function isActive(href: string): boolean {
 	@media (prefers-reduced-motion: reduce) {
 		.links a,
 		.icon-link,
-		.hamburger span {
+		.hamburger,
+		.hamburger span,
+		.mobile-links a,
+		.mobile-dot,
+		.mobile-chip {
 			transition: none;
 		}
 		.mobile[data-open],
-		.mobile[data-closing] {
+		.mobile[data-closing],
+		.scrim[data-open],
+		.scrim[data-closing] {
 			animation: none;
 		}
 	}
@@ -596,66 +744,126 @@ function isActive(href: string): boolean {
 <script>
 	// Vanilla TypeScript: mobile menu only.
 	// Progressive enhancement, the layout and links work without this running.
+	//
+	// The open menu behaves like a small modal: the page behind is dimmed and
+	// locked, Escape or a tap on the scrim closes it, keyboard focus stays
+	// inside it and returns to the toggle on close.
 
-	// Mobile menu.
+	const header = document.querySelector<HTMLElement>('[data-navbar]');
 	const menuToggle =
 		document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
 	const sheet = document.querySelector<HTMLElement>('[data-mobile-sheet]');
+	const scrim = document.querySelector<HTMLElement>('[data-menu-scrim]');
 
-	function openSheet(): void {
-		if (!sheet || !menuToggle) return;
-		sheet.hidden = false;
-		sheet.removeAttribute('data-closing');
-		sheet.setAttribute('data-open', '');
-		menuToggle.setAttribute('aria-expanded', 'true');
-		menuToggle.setAttribute('aria-label', 'Close menu');
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	function isOpen(): boolean {
+		return menuToggle?.getAttribute('aria-expanded') === 'true';
 	}
 
-	function closeSheet(): void {
-		if (!sheet || !menuToggle) return;
-		menuToggle.setAttribute('aria-expanded', 'false');
-		menuToggle.setAttribute('aria-label', 'Open menu');
-		sheet.removeAttribute('data-open');
+	// Focusable elements while the menu is open: the toggle plus the panel links.
+	function focusables(): HTMLElement[] {
+		if (!sheet || !menuToggle) return [];
+		return [
+			menuToggle,
+			...Array.from(sheet.querySelectorAll<HTMLElement>('a[href]')),
+		];
+	}
 
-		const reduced = window.matchMedia(
-			'(prefers-reduced-motion: reduce)'
-		).matches;
-		if (reduced) {
-			sheet.hidden = true;
+	// Show an element, then let its enter animation run.
+	function show(el: HTMLElement): void {
+		el.hidden = false;
+		el.removeAttribute('data-closing');
+		el.setAttribute('data-open', '');
+	}
+
+	// Run an element's exit animation, then hide it. With reduced motion the
+	// element is hidden at once.
+	function hide(el: HTMLElement): void {
+		el.removeAttribute('data-open');
+		if (reducedMotion.matches) {
+			el.hidden = true;
 			return;
 		}
-
-		sheet.setAttribute('data-closing', '');
-		sheet.addEventListener(
+		el.setAttribute('data-closing', '');
+		el.addEventListener(
 			'animationend',
 			() => {
-				sheet.removeAttribute('data-closing');
-				if (menuToggle.getAttribute('aria-expanded') === 'false') {
-					sheet.hidden = true;
-				}
+				el.removeAttribute('data-closing');
+				// Only hide if the menu was not reopened mid-animation.
+				if (!isOpen()) el.hidden = true;
 			},
 			{ once: true }
 		);
 	}
 
+	function openSheet(): void {
+		if (!sheet || !menuToggle || !scrim) return;
+		show(sheet);
+		show(scrim);
+		menuToggle.setAttribute('aria-expanded', 'true');
+		menuToggle.setAttribute('aria-label', 'Close menu');
+		document.documentElement.style.overflow = 'hidden';
+		document.addEventListener('keydown', onKeydown);
+	}
+
+	function closeSheet(options: { returnFocus?: boolean } = {}): void {
+		if (!sheet || !menuToggle || !scrim) return;
+		menuToggle.setAttribute('aria-expanded', 'false');
+		menuToggle.setAttribute('aria-label', 'Open menu');
+		document.documentElement.style.overflow = '';
+		document.removeEventListener('keydown', onKeydown);
+		hide(sheet);
+		hide(scrim);
+		if (options.returnFocus) menuToggle.focus();
+	}
+
+	function onKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			closeSheet({ returnFocus: true });
+			return;
+		}
+
+		// Trap Tab inside the toggle and panel while open.
+		if (event.key !== 'Tab') return;
+		const items = focusables();
+		if (items.length === 0) return;
+		const first = items[0];
+		const last = items[items.length - 1];
+		const active = document.activeElement as HTMLElement | null;
+		const inside = active !== null && header?.contains(active);
+
+		if (event.shiftKey && (active === first || !inside)) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && (active === last || !inside)) {
+			event.preventDefault();
+			first.focus();
+		}
+	}
+
 	menuToggle?.addEventListener('click', () => {
-		const open = menuToggle.getAttribute('aria-expanded') === 'true';
-		if (open) closeSheet();
+		if (isOpen()) closeSheet();
 		else openSheet();
 	});
 
-	// Close the sheet when a link is chosen or when resizing back to desktop.
+	// Tap outside the panel (on the scrim) to dismiss.
+	scrim?.addEventListener('click', () => closeSheet());
+
+	// Close the panel when a link is chosen or when resizing back to desktop.
 	sheet?.querySelectorAll('a').forEach((link) => {
 		link.addEventListener('click', () => closeSheet());
 	});
 
 	window.addEventListener('resize', () => {
-		if (
-			window.innerWidth > 768 &&
-			menuToggle?.getAttribute('aria-expanded') === 'true'
-		) {
-			closeSheet();
-		}
+		if (window.innerWidth > 768 && isOpen()) closeSheet();
+	});
+
+	// If the page is restored from the back-forward cache with the menu open,
+	// start from a closed state so the scroll lock is never left behind.
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted && isOpen()) closeSheet();
 	});
 
 	// Easter egg: a greeting for anyone curious enough to open the console.
