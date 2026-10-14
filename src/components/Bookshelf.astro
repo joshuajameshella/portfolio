@@ -410,13 +410,14 @@ const shelf = await Promise.all(
 	   ---------------------------------------------------------------------- */
 	.bookshelf {
 		--ink: #2b231c; /* printers' ink, warm and not quite black */
-		--paper: #f8f2e3;
-		--paper-edge: #e6dfcf;
-		--endpaper: #eee5cf;
+		--paper: #fcfbf8; /* a clean white stock, only just off pure white */
+		--paper-edge: #e4e2dd;
+		--endpaper: #f5f4f0;
 		--foil: #c9a45c; /* gold tooling */
 		--foil-light: #ead39a;
 		--spine-text: #e3c88a;
-		--paper-old: #efe4c8; /* the page edges, yellowed with age */
+		--paper-old: #f6f5f1; /* the page edges, seen as a block */
+		--paper-line: #dddbd5; /* the gaps between the leaves */
 		/* The weave of the bookcloth, laid over its colour. */
 		--weave:
 			repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
@@ -745,11 +746,10 @@ const shelf = await Promise.all(
 		height: var(--page);
 		border-inline: 4px solid var(--cloth);
 		border-radius: 2px;
-		/* The top edge gilded, as fine bindings are, to keep the dust off. */
+		/* The tops of the leaves, white, shaded where the boards overhang. */
 		background:
-			linear-gradient(to bottom, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0) 22%),
-			repeating-linear-gradient(90deg, rgba(90, 60, 20, 0.16) 0 1px, transparent 1px 2.5px),
-			linear-gradient(90deg, #b48a3e, #e2c27a 40%, #c49a4c 70%, #a97f36);
+			linear-gradient(to bottom, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0) 22%),
+			repeating-linear-gradient(90deg, var(--paper-old) 0 1.5px, var(--paper-line) 1.5px 2.5px);
 		transform: rotateX(90deg) translateZ(calc(var(--book-h) / 2));
 	}
 
@@ -767,7 +767,7 @@ const shelf = await Promise.all(
 			repeating-linear-gradient(
 				90deg,
 				var(--paper-old) 0 1.5px,
-				#d8c9a6 1.5px 2.5px
+				var(--paper-line) 1.5px 2.5px
 			);
 		transform: rotateX(-90deg) translateZ(calc(var(--book-h) / 2));
 	}
@@ -777,11 +777,11 @@ const shelf = await Promise.all(
 		inset: 0;
 		border-inline: 4px solid var(--cloth);
 		background:
-			linear-gradient(rgba(120, 90, 40, 0.1), rgba(120, 90, 40, 0) 12%, rgba(120, 90, 40, 0) 88%, rgba(120, 90, 40, 0.12)),
+			linear-gradient(rgba(40, 36, 30, 0.08), rgba(40, 36, 30, 0) 12%, rgba(40, 36, 30, 0) 88%, rgba(40, 36, 30, 0.1)),
 			repeating-linear-gradient(
 				90deg,
 				var(--paper-old) 0 1.5px,
-				#d8c9a6 1.5px 2.5px
+				var(--paper-line) 1.5px 2.5px
 			);
 		transform: rotateY(180deg) translateZ(calc(var(--page) / 2));
 	}
@@ -821,9 +821,9 @@ const shelf = await Promise.all(
 		background:
 			linear-gradient(
 				90deg,
-				rgba(70, 50, 20, 0.16),
-				rgba(70, 50, 20, 0.04) 10%,
-				rgba(70, 50, 20, 0) 22%
+				rgba(40, 36, 30, 0.13),
+				rgba(40, 36, 30, 0.03) 10%,
+				rgba(40, 36, 30, 0) 22%
 			),
 			var(--paper);
 		/* The edges of the pages beneath. */
@@ -1065,9 +1065,9 @@ const shelf = await Promise.all(
 		background:
 			linear-gradient(
 				270deg,
-				rgba(70, 50, 20, 0.2),
-				rgba(70, 50, 20, 0.05) 10%,
-				rgba(70, 50, 20, 0) 22%
+				rgba(40, 36, 30, 0.16),
+				rgba(40, 36, 30, 0.04) 10%,
+				rgba(40, 36, 30, 0) 22%
 			),
 			var(--endpaper);
 		box-shadow:

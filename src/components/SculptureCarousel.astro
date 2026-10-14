@@ -1,0 +1,560 @@
+---
+// src/components/SculptureCarousel.astro
+//
+// The projects page: each project shown as a famous statue still coming out of
+// its block of marble, carved free as far as the project has come (its
+// `progress`). The statues stand in a row (see src/scripts/sculptureStage.ts
+// for the stage, and src/data/sculptures.ts for the statues), and the one in
+// view fills most of the height of the window. On a wide screen it stands left
+// of centre with the words in a column to its right: the project's number,
+// title, a line about it, how far it has come and a button, with arrows to step
+// from one project to the next. On a narrow screen the words go underneath.
+//
+// A sideways swipe on the stage, or the arrow keys, step along too, and a tap
+// on the statue opens the project in view. Without WebGL the words and arrows
+// still work, over an empty stage.
+// British English throughout. No em-dashes.
+
+import type { Sculpture } from '../data/sculptures';
+
+interface Project {
+	id: string;
+	title: string;
+	description: string;
+	href: string;
+	sculpture: Sculpture;
+	progress: number; // 0 to 1
+}
+
+interface Props {
+	projects: Project[];
+	label?: string;
+}
+
+const { projects, label = 'Projects' } = Astro.props;
+
+const pieces = projects.map(({ sculpture, progress }) => ({
+	model: sculpture.model,
+	height: sculpture.height,
+	progress,
+}));
+
+---
+
+<section class="sculptures" data-sculptures data-pieces={JSON.stringify(pieces)} aria-roledescription="carousel" aria-label={label}>
+	<div class="stage" data-stage>
+		<p class="status" data-status>Bringing in the stone…</p>
+	</div>
+
+	<!-- A thin line from how far the project has come to where its statue
+	     is coming out of the stone, drawn when a statue comes to rest. -->
+	<svg class="pointer" data-pointer aria-hidden="true">
+		<path class="pointer-line" data-pointer-line></path>
+		<circle class="pointer-dot" data-pointer-dot r="2"></circle>
+	</svg>
+
+	<div class="panel">
+		<div class="cards" aria-live="polite">
+			{
+				projects.map((project, index) => (
+					<article class:list={['card', { 'is-shown': index === 0 }]} data-card inert={index !== 0}>
+						<p class="card-number">
+							{String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
+						</p>
+						<h2 class="card-title">{project.title}</h2>
+						<p class="card-text">{project.description}</p>
+						<p class="card-progress">
+							<span data-progress>{Math.round(project.progress * 100)}% carved</span>
+						</p>
+						<a class="card-cta" href={project.href} data-link>
+							View project
+						</a>
+					</article>
+				))
+			}
+		</div>
+
+		<div class="arrows">
+			<button class="arrow" type="button" data-prev aria-label="Previous project">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+			</button>
+			<button class="arrow" type="button" data-next aria-label="Next project">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+			</button>
+		</div>
+
+	</div>
+</section>
+
+<style>
+	.sculptures {
+		--ink: #2a2521; /* a warm near-black */
+		--soft: #5c5148; /* for running text */
+		--sans: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		/* A Garamond, cut for display: the lettering of museum labels and the
+		   inscriptions on old plinths. */
+		--serif: 'Cormorant Garamond', 'Cormorant', Garamond, 'Times New Roman', serif;
+		--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+		--panel: clamp(300px, 30vw, 420px); /* the column of words */
+		--edge: clamp(24px, 6vw, 96px); /* between it and the window's edge */
+
+		/* The full window: the stage behind, the words in a column on the right. */
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) var(--panel);
+		align-items: center;
+		height: 100svh;
+		min-height: 560px;
+		padding-right: var(--edge);
+		font-family: var(--serif);
+	}
+
+	.stage {
+		position: absolute;
+		inset: 0;
+		/* A sideways drag is a swipe; an upright one still scrolls the page. */
+		touch-action: pan-y;
+		user-select: none;
+	}
+
+	.stage.is-over {
+		cursor: pointer;
+	}
+
+	.stage :global(canvas) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.status {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		margin: 0;
+		color: var(--soft);
+		font-size: 0.9rem;
+		transition: opacity 0.6s ease;
+	}
+
+	.status.is-gone {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.panel {
+		grid-column: 2;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 28px;
+	}
+
+	.cards {
+		display: grid;
+	}
+
+	.card {
+		grid-area: 1 / 1;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(10px);
+		transition:
+			opacity 0.35s ease,
+			transform 0.35s ease,
+			visibility 0s 0.35s;
+	}
+
+	/* The words arrive once the old ones have gone and the next statue has
+	   come to rest, so it never passes behind them. */
+	.card.is-shown {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition:
+			opacity 0.6s ease 0.85s,
+			transform 0.8s var(--ease) 0.85s,
+			visibility 0s 0.85s;
+	}
+
+	.card-number {
+		margin: 0 0 14px;
+		font-size: 0.82rem;
+		font-weight: 500;
+		letter-spacing: 0.32em;
+		font-variant-numeric: lining-nums;
+		color: var(--soft);
+	}
+
+	.card-title {
+		margin: 0;
+		font-size: clamp(2.6rem, 3.8vw, 3.5rem);
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: 0.005em;
+		color: var(--ink);
+	}
+
+	.card-text {
+		max-width: 36ch;
+		margin: 16px 0 0;
+		font-size: 1.22rem;
+		font-weight: 500;
+		line-height: 1.45;
+		color: var(--soft);
+		text-wrap: pretty;
+	}
+
+	/* Underlined by the pointer's line, which runs on to the statue. */
+	.card-progress {
+		margin: 24px 0 0;
+		font-size: 1.08rem;
+		font-style: italic;
+		font-weight: 500;
+		color: var(--ink);
+		white-space: nowrap;
+	}
+
+	.pointer {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	.pointer-line {
+		fill: none;
+		stroke: var(--ink);
+		stroke-width: 0.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		opacity: 0.45;
+	}
+
+	.pointer-dot {
+		fill: var(--ink);
+		opacity: 0;
+		transform-box: fill-box;
+		transform-origin: center;
+		transform: scale(0.2);
+		transition:
+			opacity 0.3s ease,
+			transform 0.4s var(--ease);
+	}
+
+	.pointer-dot.is-shown {
+		opacity: 0.55;
+		transform: scale(1);
+	}
+
+	.card-cta {
+		display: inline-flex;
+		margin-top: 28px;
+		padding: 9px 18px;
+		border: 1px solid rgba(42, 37, 33, 0.35);
+		border-radius: 999px;
+		font-size: 0.72rem;
+		font-weight: 600;
+		letter-spacing: 0.24em;
+		text-transform: uppercase;
+		text-decoration: none;
+		color: var(--ink);
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease;
+	}
+
+	.card-cta:hover {
+		background: var(--ink);
+		color: #fff;
+	}
+
+	.arrows {
+		display: flex;
+		gap: 10px;
+	}
+
+	.arrow {
+		display: grid;
+		place-items: center;
+		width: 46px;
+		height: 46px;
+		padding: 0;
+		border: 1px solid rgba(42, 37, 33, 0.2);
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.86);
+		color: var(--ink);
+		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			transform 0.25s var(--ease);
+	}
+
+	.arrow:hover {
+		background: #fff;
+	}
+
+	[data-prev]:hover {
+		transform: translateX(-2px);
+	}
+
+	[data-next]:hover {
+		transform: translateX(2px);
+	}
+
+	.arrow:focus-visible,
+	.card-cta:focus-visible {
+		outline: 2px solid var(--ink);
+		outline-offset: 3px;
+	}
+
+	/* A narrow screen: the statue above, how far it has come just under it,
+	   then the words, all in one screen; the arrows either side of the
+	   statue. */
+	@media (max-width: 899px) {
+		.sculptures {
+			--top: 76px; /* clear of the navbar */
+			--tall: clamp(300px, 54svh, 560px); /* the stage */
+
+			display: flex;
+			flex-direction: column;
+			height: auto;
+			min-height: 100svh;
+			padding: 0 0 28px;
+			box-sizing: border-box;
+		}
+
+		.stage {
+			position: relative;
+			inset: auto;
+			width: 100%;
+			height: var(--tall);
+			margin-top: var(--top);
+			flex: none;
+		}
+
+		.panel {
+			display: contents;
+		}
+
+		.cards {
+			width: 100%;
+			max-width: 520px;
+			margin: 0 auto;
+			padding: 0 24px;
+			box-sizing: border-box;
+		}
+
+		.card {
+			align-items: center;
+			text-align: center;
+		}
+
+		/* Right under the statue. */
+		.card-progress {
+			order: -2;
+			margin: 6px 0 0;
+			font-size: 1.02rem;
+		}
+
+		.card-number {
+			order: -1;
+			margin: 18px 0 6px;
+			font-size: 0.74rem;
+		}
+
+		.card-title {
+			font-size: 2.3rem;
+		}
+
+		.card-text {
+			margin-top: 10px;
+			font-size: 1.08rem;
+			line-height: 1.4;
+			text-wrap: balance;
+		}
+
+		.card-cta {
+			margin-top: 18px;
+		}
+
+		/* Either side of the statue, half-way up the stage. */
+		.arrows {
+			position: absolute;
+			top: calc(var(--top) + var(--tall) / 2 - 20px);
+			left: 0;
+			right: 0;
+			justify-content: space-between;
+			padding: 0 12px;
+			pointer-events: none;
+		}
+
+		.arrow {
+			width: 40px;
+			height: 40px;
+			background: rgba(255, 255, 255, 0.7);
+			pointer-events: auto;
+		}
+	}
+
+	/* A short phone: a little less statue, so the button still fits. */
+	@media (max-width: 899px) and (max-height: 720px) {
+		.sculptures {
+			--top: 70px;
+			--tall: clamp(250px, 47svh, 560px);
+		}
+
+		.card-title {
+			font-size: 2rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card,
+		.card.is-shown,
+		.arrow,
+		.status {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	import { SculptureStage, type StagePiece } from '../scripts/sculptureStage';
+
+	const SWIPE = 44; // CSS pixels of sideways drag that step along
+	const TAP = 8; // and of movement still counted as a tap
+
+	const root = document.querySelector<HTMLElement>('[data-sculptures]');
+	if (root) {
+		const stageElement = root.querySelector<HTMLElement>('[data-stage]')!;
+		const status = root.querySelector<HTMLElement>('[data-status]')!;
+		const cards = [...root.querySelectorAll<HTMLElement>('[data-card]')];
+		const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-link]')];
+		const pieces: StagePiece[] = JSON.parse(root.dataset.pieces ?? '[]');
+		const total = cards.length;
+
+		// On a wide screen the statue stands left of centre, clear of the words
+		// and the navbar; on a narrow one, in the middle of its own stage.
+		const wide = matchMedia('(min-width: 900px)');
+		const panel = root.querySelector<HTMLElement>('.panel')!;
+		const place = () => {
+			if (!stage) return;
+			if (!wide.matches) return stage.setFocus(0.5);
+			const box = stageElement.getBoundingClientRect();
+			const right = (panel.getBoundingClientRect().left - 32 - box.left) / box.width;
+			stage.setFocus(right * 0.5, right, 104 / box.height);
+		};
+
+		let stage: SculptureStage | undefined;
+		try {
+			stage = new SculptureStage(stageElement, pieces);
+			place();
+			new ResizeObserver(place).observe(root);
+			stage.ready.then(
+				() => status.classList.add('is-gone'),
+				() => (status.textContent = 'The stone could not be brought in.')
+			);
+		} catch {
+			status.textContent = 'The statues need WebGL, which this browser has turned off.';
+		}
+
+		// The pointer: drawn from the right-hand end of the underline, along it
+		// and on to the statue, once a statue has come to rest and its words
+		// have arrived. It follows the statue as it turns.
+		const LAND = 1150; // ms from stepping along to the statue coming to rest
+		const DRAW = 900; // ms to draw the line
+		const svg = root.querySelector<SVGSVGElement>('[data-pointer]')!;
+		const line = root.querySelector<SVGPathElement>('[data-pointer-line]')!;
+		const dot = root.querySelector<SVGCircleElement>('[data-pointer-dot]')!;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let drawFrom = Infinity; // when the line starts to draw
+		const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+		const point = () => {
+			const anchor = stage?.anchor();
+			const progress = cards[at].querySelector<HTMLElement>('[data-progress]');
+			const drawn = still ? 1 : Math.min(1, Math.max(0, (performance.now() - drawFrom) / DRAW));
+			// Only on a wide screen: on a narrow one the words sit right under
+			// the statue and need no line.
+			if (!wide.matches || !anchor || !progress || drawn <= 0) {
+				line.style.opacity = '0';
+				dot.classList.remove('is-shown');
+				return;
+			}
+			const frame = svg.getBoundingClientRect();
+			const words = progress.getBoundingClientRect();
+			const offset = stageElement.getBoundingClientRect();
+			const y = words.bottom - frame.top + 9; // well clear of the letters
+			const right = words.right - frame.left;
+			const left = words.left - frame.left;
+			const tipX = anchor.x + offset.left - frame.left;
+			const tipY = anchor.y + offset.top - frame.top;
+			// Along the underline and out past the words, then straight across
+			// to the statue.
+			line.setAttribute(
+				'd',
+				`M ${right} ${y} L ${left} ${y} L ${panel.getBoundingClientRect().left - frame.left - 72} ${y} L ${tipX} ${tipY}`
+			);
+			const length = line.getTotalLength();
+			line.style.strokeDasharray = `${length} ${length}`;
+			line.style.strokeDashoffset = String(length * (1 - ease(drawn)));
+			line.style.opacity = '';
+			dot.setAttribute('cx', String(tipX));
+			dot.setAttribute('cy', String(tipY));
+			dot.classList.toggle('is-shown', drawn >= 1);
+		};
+		const loop = () => {
+			point();
+			requestAnimationFrame(loop);
+		};
+		requestAnimationFrame(loop);
+		stage?.ready.then(() => (drawFrom = performance.now() + 900));
+
+		let at = 0;
+		const go = (index: number) => {
+			const next = ((index % total) + total) % total;
+			if (next === at) return;
+			at = next;
+			cards.forEach((card, i) => {
+				card.classList.toggle('is-shown', i === at);
+				card.inert = i !== at;
+			});
+			stage?.show(at);
+			drawFrom = performance.now() + LAND;
+		};
+
+		root.querySelector('[data-prev]')!.addEventListener('click', () => go(at - 1));
+		root.querySelector('[data-next]')!.addEventListener('click', () => go(at + 1));
+		document.addEventListener('keydown', (event) => {
+			if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+			if (event.key === 'ArrowLeft') go(at - 1);
+			if (event.key === 'ArrowRight') go(at + 1);
+		});
+
+		let down: { x: number; y: number } | null = null;
+		stageElement.addEventListener('pointerdown', (event) => {
+			down = { x: event.clientX, y: event.clientY };
+		});
+		stageElement.addEventListener('pointerup', (event) => {
+			if (!down) return;
+			const dx = event.clientX - down.x;
+			const dy = event.clientY - down.y;
+			down = null;
+			if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? at + 1 : at - 1);
+			else if (Math.hypot(dx, dy) <= TAP && stage?.hit(event.clientX, event.clientY)) links[at].click();
+		});
+
+		// The pointer shows the statue can be opened only when it is over it.
+		stageElement.addEventListener('pointermove', (event) => {
+			if (event.pointerType !== 'mouse') return;
+			stageElement.classList.toggle('is-over', Boolean(stage?.hit(event.clientX, event.clientY)));
+		});
+	}
+</script>

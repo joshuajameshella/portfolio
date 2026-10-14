@@ -9,7 +9,7 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
-import { MOSAIC_IDS } from './data/mosaics';
+import { SCULPTURE_IDS } from './data/sculptures';
 
 const projects = defineCollection({
 	// The glob loader turns each Markdown file into a collection entry. The
@@ -34,9 +34,12 @@ const projects = defineCollection({
 			// Marks a page whose words are stand-ins, yet to be written: the page
 			// says so to visitors. Remove it once the real text is in.
 			placeholder: z.boolean().default(false),
-			// The picture laid as a mosaic for the project on the projects page.
-			// Those that name none are given one in turn (see src/data/mosaics.ts).
-			mosaic: z.enum(MOSAIC_IDS).optional(),
+			// The statue the project is shown as on the projects page. Those that
+			// name none are given one in turn (see src/data/sculptures.ts).
+			sculpture: z.enum(SCULPTURE_IDS).optional(),
+			// How far the project has come, 0 to 1: how much of its statue is
+			// carved free of the block. 1 is finished.
+			progress: z.number().min(0).max(1).default(0.5),
 		}),
 });
 

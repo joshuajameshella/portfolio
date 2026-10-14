@@ -65,21 +65,28 @@ function shuffled(count: number, random: () => number): Uint32Array {
 // a different shape some of it is cut off: position says which part is kept,
 // in the way CSS object-position does (0 keeps the left or top, 1 the right or
 // bottom), so that an <img> with object-fit: cover and the same position shows
-// exactly the same part.
+// exactly the same part. Or focus, if given, names a point of the picture
+// (0 to 1 across and down) to put as near the middle of the stage as the
+// picture allows, whatever the stage's shape.
 export function pictureShape(
 	picture: Picture,
 	count: number,
 	aspect: number,
 	sense: Sense | null,
-	position: [number, number]
+	position: [number, number],
+	focus?: [number, number]
 ): Shape {
 	const random = supply(1889);
 	const pw = picture.width;
 	const ph = picture.height;
 	const cw = pw / ph > aspect ? ph * aspect : pw;
 	const ch = pw / ph > aspect ? ph : pw / aspect;
-	const left = (pw - cw) * clamp(position[0]);
-	const top = (ph - ch) * clamp(position[1]);
+	const left = focus
+		? Math.min(Math.max(focus[0] * pw - cw / 2, 0), pw - cw)
+		: (pw - cw) * clamp(position[0]);
+	const top = focus
+		? Math.min(Math.max(focus[1] * ph - ch / 2, 0), ph - ch)
+		: (ph - ch) * clamp(position[1]);
 	const view = new OffscreenCanvas(Math.round(cw), Math.round(ch));
 	view.getContext('2d')!.drawImage(picture, left, top, cw, ch, 0, 0, view.width, view.height);
 

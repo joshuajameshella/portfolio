@@ -37,6 +37,7 @@ export interface Work {
 	title: string;
 	date: string;
 	position: [number, number];
+	focus?: [number, number]; // a point to keep in the middle of the screen
 	sense: Sense;
 }
 
@@ -210,6 +211,7 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 		title: string;
 		date: string;
 		position: [number, number];
+		focus?: [number, number];
 		sense: Sense;
 	}
 
@@ -302,6 +304,7 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 						src: new URL(count > SMALL ? work.src : work.small, location.href).href,
 						sense: work.sense,
 						position: work.position,
+						focus: work.focus,
 					})),
 					at,
 					count,
