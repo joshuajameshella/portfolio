@@ -9,6 +9,7 @@ imageAlt: Cover artwork for the Lumen project
 publishDate: 2024-11-08
 draft: false
 placeholder: true                 # stand-in text: remove once written
+progress: 1                       # stand-in: how far the project has come, 0 to 1
 ---
 
 Lumen collects long-exposure photography into one quiet, scrolling surface. The premise was simple: give slow images the slow interface they deserve, with nothing competing for attention.

@@ -9,6 +9,7 @@ imageAlt: Cover artwork for the Tidal project
 publishDate: 2025-03-14
 draft: false
 placeholder: true                 # stand-in text: remove once written
+progress: 0.8                     # stand-in: how far the project has come, 0 to 1
 ---
 
 Tidal began as a personal itch. The official tide tables were accurate but joyless: dense columns of numbers that told you the height of the water without ever telling you what it felt like to stand on the shore. I wanted something you could glance at and simply understand.

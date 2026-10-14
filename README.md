@@ -33,18 +33,17 @@ Run from the repository root.
 
 ```text
 /
-├── public/                 favicons (see Favicon below), robots.txt, the resume PDF
+├── public/                 favicons (see Favicon below), robots.txt, the resume PDF, and models/ (the statues on the projects page)
 ├── scripts/                resume-pdf.mjs, which makes that PDF
 ├── src/
 │   ├── assets/             logos, cover images, photos (optimised at build time)
 │   │   ├── intro/          paintings that flick through the homepage intro, with credits
-│   │   ├── paintings/      the paintings the homepage is drawn from, with credits
-│   │   └── mosaics/        the pictures laid as mosaics on the projects page, with credits
+│   │   └── paintings/      the paintings the homepage is drawn from, with credits
 │   ├── components/
 │   │   ├── Navbar.astro    floating pill with the wordmark and a drop-down menu
 │   │   ├── Intro.astro     opening sequence on the homepage
 │   │   ├── PaintingField.astro   the homepage: paintings drawn in moving dots
-│   │   ├── MosaicStrip.astro   the projects index: a mosaic for each project
+│   │   ├── SculptureCarousel.astro   the projects index: a statue for each project
 │   │   ├── Bookshelf.astro the writing index: a book for each article
 │   │   └── GalaxyBackground.astro    ambient particle canvas (404)
 │   ├── content/
@@ -53,7 +52,7 @@ Run from the repository root.
 │   ├── content.config.ts   collection schemas (the source of truth for frontmatter)
 │   ├── data/
 │   │   ├── paintings.ts    which paintings the homepage shows, and in what order
-│   │   ├── mosaics.ts      the pictures the projects are laid as, and where each is cropped
+│   │   ├── sculptures.ts   the statues the projects are shown as, with their scans' credits
 │   │   ├── life.ts         the timeline on the about page
 │   │   └── resume.ts       everything the resume says
 │   ├── pages/
@@ -63,7 +62,7 @@ Run from the repository root.
 │   │   ├── projects.astro  and projects/[slug].astro
 │   │   ├── writing.astro   and writing/[slug].astro
 │   │   └── 404.astro
-│   └── scripts/            canvas animations: the backgrounds, the homepage's dots (dotField, dotShape, dotMatch, dotWorker) and the projects' mosaics (mosaicLayer)
+│   └── scripts/            canvas animations: the backgrounds, the homepage's dots (dotField, dotShape, dotMatch, dotWorker) and the projects' statues (sculptureStage, in three.js)
 └── astro.config.mjs
 ```
 
@@ -83,7 +82,8 @@ imageAlt: Cover artwork for Driftwood
 publishDate: 2024-06-30           # optional, used for ordering
 draft: false                      # true hides it from the index
 placeholder: true                 # optional: tells visitors the text is a stand-in; remove once written
-mosaic: cosmic-cliffs             # projects only, optional: see Projects below
+sculpture: thinker                # projects only, optional: see Projects below
+progress: 0.6                     # projects only, 0 to 1, default 0.5: see Projects below
 ---
 ```
 
@@ -108,7 +108,7 @@ The homepage (`src/pages/index.astro`) is one screen, which does not scroll: the
 
 `src/components/PaintingField.astro`. Each painting is drawn in dots that drift along its brushwork. To change, every dot travels to a place of similar tone in the next painting, so the shapes of one picture run into the shapes of the next. It moves on by itself, or when the picture is clicked. The painting's name sits in a pill at the foot of the screen (it is a button, so the keyboard can move on too).
 
-- **Phones**: a phone held upright would see only a strip down the middle of a wide painting, so it is shown a second set, of upright paintings (`PAINTINGS_TALL` in `src/data/paintings.ts`, files in `src/assets/paintings/tall/`). The set is chosen by the shape of the screen, and changes if the phone is turned.
+- **Phones**: a phone held upright would see only a strip down the middle of a wide painting, so it is shown a second set, of upright paintings (`PAINTINGS_TALL` in `src/data/paintings.ts`, files in `src/assets/paintings/tall/`). These are famous paintings with one clear subject in strong tones (pale pictures are lost as dots on the cream page), each with a `focus` on its subject that is kept in the middle of the screen, whatever its shape. The set is chosen by the shape of the screen, and changes if the phone is turned.
 - **Which paintings**: `src/data/paintings.ts` lists them in order, with each one's title, the part to keep when it is cut to the shape of the screen, and the way its brushwork runs. The first is the one the opening sequence ends on.
 - **The files**: `src/assets/paintings/`, with sources in `CREDITS.md` there. Keep to public-domain work, and trim any frame or bare canvas off the edges: it shows up as a border of dull dots.
 - **Timing and detail**: `REST`, `CHANGE`, `AREA` and `MOST` at the top of the component's script set how long a painting is held, how long a change takes, and how many dots there are.
@@ -117,17 +117,19 @@ The homepage (`src/pages/index.astro`) is one screen, which does not scroll: the
 
 ## Projects
 
-`/projects` lays each project as a mosaic (`src/components/MosaicStrip.astro`). A project is a long piece of work set down a piece at a time, as a mosaic is, so each one is a picture laid stone by stone, with its name, a line about it and a button underneath.
+`/projects` shows each project as a famous statue still coming out of its block of marble (`src/components/SculptureCarousel.astro`). A project is a long piece of work, carved a little at a time, so each statue stands as far out of its stone as the project has come, with its name, a line about it, how far it has come and a button beside it.
 
-- **The strip**: the mosaic runs the full width of the window, and is never quite finished. Its edges are left ragged, as work in progress is: no row runs the full length, and here and there a patch has been set out beyond the rest. Between and around the stones there is only the page. `RAGGED_DOWN` and `RAGGED_ACROSS` in the script set how deep that unfinished margin reaches; on a phone it is shallower (`RAGGED_NARROW`) and the strip taller, so the stones fill more of the screen.
-- **The laying**: the stones are set straight onto the page, with nothing showing before them, so the shape of the mosaic grows as it is laid. They go in outlines first, then worked outwards from the outlines, and each takes the colour of the picture under it, a little lighter or darker than its neighbours. `src/scripts/mosaicLayer.ts` does this; the constants at its top set the pace (`LAYING`, `DROP`). Stones are about 1/190 of the width of the window, between 6 and 9 pixels.
-- **Moving along**: the arrows either side of the words, the arrow keys or a sideways swipe on the strip. The last mosaic fades away and the next is laid. A tap on the strip sends a ripple out from where it landed, slowly, as a drop of water does on a still lake. Each stone answers it in its own way, a little sooner or later than its neighbours, quicker or slower, about its own skewed axis: near the tap most turn right over and land on their other face (the same colour), and further out more only rock up part way and fall back. Each stone is a small block (`THICK`), so its darker side shows as it turns, and it leaves a dark hollow in the floor beneath. When the ripple has crossed the strip the project opens. `SPEED` sets how fast it spreads, `STAGGER` how much the stones' timing is scattered, and `QUICKEST` and `SLOWEST` the range of how long a stone takes to turn. Under `prefers-reduced-motion` each mosaic appears whole and a tap opens the project straight away.
-- **Which picture**: `src/data/mosaics.ts` lists them (the Bahamas' tidal flats from the International Space Station, Mount Sharp on Mars from the Curiosity rover, the Cosmic Cliffs from the James Webb Space Telescope), each with the part to keep when it is cut to the strip (`focus`). Projects take them in that order; one that sets `mosaic:` in its frontmatter gets the one it names. With more projects than pictures, they come round again. Pictures need big shapes and strong colour to read at the size of a stone: a small subject on a plain ground is lost.
-- **The files**: `src/assets/mosaics/`, with sources in `CREDITS.md` there. All are NASA's and in the public domain, so no credit is needed on the page.
+- **The stage**: the statues stand in a row, drawn in 3D with three.js by `src/scripts/sculptureStage.ts`, on the same cream as the writing page. One is in view at a time, framed to fill as much of the window's height as it can: the camera draws in or back for each, checking every corner of the statue and its block against the edges. On a wide screen it stands left of centre, with the words in a column on the right (number, title, a line about the project, how far it has come, the button and the arrows), set in Cormorant Garamond; on a narrow one the words go underneath. The one in view turns slowly back and forth on its stand so the lamp moves over the carving.
+- **How far carved**: each project's `progress` (0 to 1, default 0.5) sets how much of its figure is carved free. Each statue stands in a solid, squared block, cut down to `1 - progress` of the figure's height: above the stone the figure is polished, with a band of claw marks just above where the carver is working down; below, it is still inside the block. A finished project (`progress: 1`) stands on a low plinth of stone. The progress on the current projects is a stand-in.
+- **The pointer**: when a statue comes to rest, a thin line draws itself under the project's "XX% carved" and runs on to where that figure comes out of its block, ending in a dot. It follows the statue as it turns. On a narrow screen there is no line: the words sit right under the statue. Under `prefers-reduced-motion` it appears drawn.
+- **The marble**: made in the shader, not from a photograph. Soft grey drifts and finer veins run through the whole volume of the stone, so they carry on unbroken from the block into the carving; each block has its own run of veins. The carved figures are honed rather than glassy (a matt finish with a fine grain); the blocks keep their rough point- and claw-worked surface. The polish, the point- and claw-chisel marks, and the light scattered inside the stone are all in `marble()` in the script. Leave the colour and texture as they are: they were tuned by eye.
+- **Moving along**: the arrows under the words, the arrow keys or a sideways swipe on the stage. A tap on the statue itself opens the project. Under `prefers-reduced-motion` the camera moves straight to the next statue and nothing turns. Without WebGL the words and arrows still work, over an empty stage.
+- **Which statue**: `src/data/sculptures.ts` lists them (Michelangelo's David, Rodin's The Thinker, the Venus de Milo and the Discobolus), each with its height as shown. Projects take them in that order; one that sets `sculpture:` in its frontmatter gets the one it names. With more projects than statues, they come round again.
+- **The files**: `public/models/`, one GLB per statue. Each is a 3D scan from Wikimedia Commons, reduced to 130,000 triangles and compressed with meshopt (about 420 KB). David and The Thinker are Scan the World's, under CC BY-SA 4.0, which asks for a credit where they are shown (the page does not show one at present); the Venus de Milo and the Discobolus are the Statens Museum for Kunst's scans of its casts, in the public domain. The statue in view is fetched first, then the rest in turn.
 
 ## Writing
 
-`/writing` is a bookshelf (`src/components/Bookshelf.astro`): each article is a book that slides out when pointed at and opens in place when clicked, with a link to the full piece. The books are bound as old library books are: plain bookcloth in deep colours (`CLOTHS` in the component), raised bands across the spine, titles tooled in gold in Libre Caslon, gilt top edges and yellowed pages. An article's cover art appears only inside, as a frontispiece opposite its title page.
+`/writing` is a bookshelf (`src/components/Bookshelf.astro`): each article is a book that slides out when pointed at and opens in place when clicked, with a link to the full piece. The books are bound as old library books are: plain bookcloth in deep colours (`CLOTHS` in the component), raised bands across the spine, titles tooled in gold in Libre Caslon, and clean white pages and page edges. An article's cover art appears only inside, as a frontispiece opposite its title page.
 
 Every project and article page whose frontmatter has `placeholder: true` shows a small notice that its words are stand-ins. Remove the line once the real text is written.
 

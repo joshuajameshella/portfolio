@@ -9,6 +9,7 @@ imageAlt: Cover artwork for the Cartograph project
 publishDate: 2025-01-22
 draft: false
 placeholder: true                 # stand-in text: remove once written
+progress: 0.55                    # stand-in: how far the project has come, 0 to 1
 ---
 
 Cartograph is an experiment in making maps feel less like reference material and more like documents you can read. Each contour line is annotated with the history of the ground it traces, surfaced gently as you move across the terrain.

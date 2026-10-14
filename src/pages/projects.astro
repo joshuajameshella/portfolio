@@ -1,29 +1,30 @@
 ---
 // src/pages/projects.astro
 //
-// Projects index: each project laid as a mosaic across the width of the
-// window. A project is a long piece of work set down a piece at a time, as a
-// mosaic is, so each one is shown as a picture laid stone by stone, with a few
-// lines about the project underneath. (Writing, which goes with books, has the
-// bookshelf: see writing.astro.) Mirrors the standalone document structure of
-// the other pages (cream background plus floating navbar).
+// Projects index: a carousel of famous statues, one for each project, each
+// still coming out of its block of marble. A project is a long piece of work,
+// carved a little at a time, so each statue stands as far out of its stone as
+// the project has come, with a few lines about the project underneath.
+// (Writing, which goes with books, has the bookshelf: see writing.astro.)
+// Mirrors the standalone document structure of the other pages (cream
+// background plus floating navbar).
 // British English throughout. No em-dashes.
 
 import { getCollection } from 'astro:content';
 import Navbar from '../components/Navbar.astro';
-import MosaicStrip from '../components/MosaicStrip.astro';
-import { MOSAICS } from '../data/mosaics';
+import SculptureCarousel from '../components/SculptureCarousel.astro';
+import { SCULPTURES } from '../data/sculptures';
 
 // Pull every published project from the content collection. Drafts are kept out
 // of the index, and the projects are ordered by their index field ("01", "02",
-// ...) so the mosaics run in the same deliberate order regardless of file
+// ...) so the statues stand in the same deliberate order regardless of file
 // system order.
 const projects = (await getCollection('projects', ({ data }) => !data.draft))
 	.sort((a, b) => a.data.index.localeCompare(b.data.index));
 
-// A project is shown as the mosaic it names, or else takes the next in turn.
-const mosaicFor = (name: string | undefined, position: number) =>
-	MOSAICS.find((mosaic) => mosaic.id === name) ?? MOSAICS[position % MOSAICS.length];
+// A project is shown as the statue it names, or else takes the next in turn.
+const sculptureFor = (name: string | undefined, position: number) =>
+	SCULPTURES.find((sculpture) => sculpture.id === name) ?? SCULPTURES[position % SCULPTURES.length];
 ---
 
 <html lang="en">
@@ -34,7 +35,13 @@ const mosaicFor = (name: string | undefined, position: number) =>
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
-		<meta name="description" content="Projects by Josh Hellawell, each laid as a mosaic." />
+		<meta name="description" content="Projects by Josh Hellawell, each a statue still coming out of its block of marble." />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&display=swap"
+		/>
 		<title>Projects · joshuajameshell</title>
 	</head>
 	<body>
@@ -42,14 +49,15 @@ const mosaicFor = (name: string | undefined, position: number) =>
 
 		<main id="main-content" class="projects">
 			<h1 class="visually-hidden">Projects</h1>
-			<MosaicStrip
+			<SculptureCarousel
 				label="Projects"
 				projects={projects.map((project, position) => ({
 					id: project.id,
 					title: project.data.title,
 					description: project.data.description,
 					href: `/projects/${project.id}`,
-					mosaic: mosaicFor(project.data.mosaic, position),
+					sculpture: sculptureFor(project.data.sculpture, position),
+					progress: project.data.progress,
 				}))}
 			/>
 		</main>
@@ -62,9 +70,8 @@ const mosaicFor = (name: string | undefined, position: number) =>
 		background: #f1eee7;
 	}
 
-	/* The mosaic is centred in a full-height main, so the default body margin
-	   would only add a sliver of scroll. Nothing may run off sideways: the
-	   strip is the full width of the window. */
+	/* The carousel fills the window, so the default body margin would only
+	   add a sliver of scroll. Nothing may run off sideways. */
 	body {
 		margin: 0;
 		overflow-x: clip;
@@ -86,23 +93,7 @@ const mosaicFor = (name: string | undefined, position: number) =>
 
 <style>
 	.projects {
-		/* Clear the fixed navbar (top: 24px) and sit the mosaic in the middle
-		   of the viewport, since it is the only thing on the page. */
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		max-width: 1200px;
-		min-height: 100svh;
-		margin: 0 auto;
-		padding: 118px 24px 10px;
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-	}
-
-	@media (max-width: 768px) {
-		.projects {
-			padding: 108px 12px 32px;
-		}
 	}
 </style>

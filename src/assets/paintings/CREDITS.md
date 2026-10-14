@@ -17,15 +17,15 @@ Every painting here is in the public domain. Each file is the reproduction linke
 
 ## Upright paintings
 
-In `tall/`. A phone held upright would show only a strip of the paintings above, so it is shown these instead (`PAINTINGS_TALL` in `src/data/paintings.ts`). All are in the public domain, trimmed of their margins in the same way.
+In `tall/`. A phone held upright would show only a strip of the paintings above, so it is shown these instead (`PAINTINGS_TALL` in `src/data/paintings.ts`). All are in the public domain, at 1,920 pixels wide. Each has a `focus` in the data, the point kept in the middle of the screen.
 
 | File | Painting | Artist | Date | Collection | Reproduction |
 | --- | --- | --- | --- | --- | --- |
-| `cypresses.jpg` | [Cypresses](https://www.metmuseum.org/art/collection/search/437980) | Vincent van Gogh | 1889 | The Metropolitan Museum of Art, New York | The Met Open Access, CC0 |
-| `sudden-shower.jpg` | [Sudden Shower over Shin-Ōhashi Bridge and Atake](https://www.metmuseum.org/art/collection/search/36461) | Utagawa Hiroshige | 1857 | The Metropolitan Museum of Art, New York | The Met Open Access, CC0 |
-| `tower-of-blue-horses.jpg` | [The Tower of Blue Horses](https://commons.wikimedia.org/wiki/File:Franz_Marc_-_Der_Turm_der_blauen_Pferde_1913.jpg) | Franz Marc | 1913 | Lost since 1945 | Wikimedia Commons, Public domain |
-| `road-with-cypress-and-star.jpg` | [Road with Cypress and Star](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Road_with_Cypress_and_Star_-_c._12-15_May_1890.jpg) | Vincent van Gogh | 1890 | Kröller-Müller Museum, Otterlo | Wikimedia Commons, Public domain |
-| `kirifuri-waterfall.jpg` | [Kirifuri Waterfall at Kurokami Mountain in Shimotsuke](https://www.metmuseum.org/art/collection/search/56139) | Katsushika Hokusai | about 1832 | The Metropolitan Museum of Art, New York | The Met Open Access, CC0 |
-| `woman-with-a-parasol.jpg` | [Woman with a Parasol: Madame Monet and Her Son](https://commons.wikimedia.org/wiki/File:Claude_Monet,_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son,_1875,_NGA_61379.jpg) | Claude Monet | 1875 | National Gallery of Art, Washington | Wikimedia Commons, CC0 |
+| `cafe-terrace-at-night.jpg` | [Café Terrace at Night](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Terrasse_des_Caf%C3%A9s_an_der_Place_du_Forum_in_Arles_am_Abend1.jpeg) | Vincent van Gogh | 1888 | Kröller-Müller Museum, Otterlo | Wikimedia Commons, Public domain |
+| `girl-with-a-pearl-earring.jpg` | [Girl with a Pearl Earring](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg) | Johannes Vermeer | about 1665 | Mauritshuis, The Hague | Wikimedia Commons, Public domain |
+| `the-scream.jpg` | [The Scream](https://commons.wikimedia.org/wiki/File:Edvard_Munch,_1893,_The_Scream,_oil,_tempera_and_pastel_on_cardboard,_91_x_73_cm,_National_Gallery_of_Norway.jpg) | Edvard Munch | 1893 | National Museum, Oslo | Wikimedia Commons, Public domain (the bare cardboard at the right edge trimmed) |
+| `wanderer-above-the-sea-of-fog.jpg` | [Wanderer above the Sea of Fog](https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg) | Caspar David Friedrich | about 1818 | Hamburger Kunsthalle | Wikimedia Commons, Public domain |
+| `mona-lisa.jpg` | [Mona Lisa](https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg) | Leonardo da Vinci | about 1503 to 1519 | Musée du Louvre, Paris | Wikimedia Commons, Public domain |
+| `van-gogh-self-portrait.jpg` | [Self-Portrait](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg) | Vincent van Gogh | 1889 | Musée d'Orsay, Paris | Wikimedia Commons, Public domain |
 
 To change either set, add or remove a file here and its entry in `src/data/paintings.ts`. Pictures with strong shapes and visible movement work best; pale or finely detailed ones turn to mush as dots.

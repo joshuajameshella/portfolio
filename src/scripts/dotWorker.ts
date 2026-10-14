@@ -20,6 +20,7 @@ export interface Source {
 	src: string;
 	sense: Sense;
 	position: [number, number];
+	focus?: [number, number];
 }
 
 // What the page asks.
@@ -76,7 +77,7 @@ const shapeOf = async (work: Lay, index: number): Promise<Shape> => {
 	const source = work.sources[index];
 	const picture = await createImageBitmap(await file(source.src));
 	try {
-		return pictureShape(picture, work.count, work.aspect, source.sense, source.position);
+		return pictureShape(picture, work.count, work.aspect, source.sense, source.position, source.focus);
 	} finally {
 		picture.close();
 	}
