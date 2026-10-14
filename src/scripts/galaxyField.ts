@@ -21,9 +21,9 @@
 //     a single pattern speed is the deliberate cheat that buys an endless loop.
 //
 // Because each position is a closed form of elapsed time, there is no
-// integrator to go unstable and nothing to drift. The Chladni field needed a
-// fixed-timestep accumulator to stay sane under frame drops; this does not, so
-// we just advance a clock by real elapsed time and evaluate.
+// integrator to go unstable and nothing to drift, so there is no need for a
+// fixed-timestep accumulator to stay sane under frame drops: we just advance
+// a clock by real elapsed time and evaluate.
 //
 // Production niceties baked in:
 //   - respects prefers-reduced-motion (renders one frame, no loop)
@@ -90,7 +90,7 @@ export function initGalaxyField(
     coreFraction: 0.12,
     inclination: 62,
     trail: 1.0,
-    paper: "#f4f1ea",
+    paper: "#f1eee7",
     ink: [26, 24, 21] as [number, number, number],
     accent: [200, 116, 31] as [number, number, number],
     dotSize: 1.4,

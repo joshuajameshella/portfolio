@@ -1,0 +1,581 @@
+---
+// src/components/Intro.astro
+//
+// The opening sequence on the homepage. The wordmark sits alone on the page,
+// a four-pointed star appears between its two halves, the star's four corners
+// part to open a picture frame and paintings flick quickly through it. They
+// keep flicking as the frame opens out to the edges of the screen, then fade to
+// leave the page beneath. The nav bar drops in as the frame opens.
+//
+// A page that is itself a picture can ask for a handover. The paintings then
+// do not fade: part way through the opening they cut straight to the page,
+// exactly as one painting cuts to the next, so the page is the last picture
+// in the frame and goes on opening out with it. The cut waits until the page
+// says it is ready, by taking the data-hold attribute off the intro. The
+// homepage does this, so the sequence ends on its first painting, already
+// drawn in moving dots.
+//
+// It plays from the start on every load of the page, including a refresh. It
+// is skipped for visitors who prefer reduced motion and never appears without
+// JavaScript.
+//
+// Place this first in <body>: the small inline script below has to run before
+// anything is painted, so the page never flashes up ahead of the intro.
+//
+// The pictures are every image in src/assets/intro, in file name order.
+// British English throughout. No em-dashes.
+
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import longLogo from '../assets/long-logo.png';
+
+interface Props {
+	handover?: boolean; // end by cutting to the page beneath, not by fading
+}
+
+const { handover = false } = Astro.props;
+
+const files = import.meta.glob<ImageMetadata>('../assets/intro/*.{jpg,jpeg,png,webp,avif}', {
+	eager: true,
+	import: 'default',
+});
+const pictures = Object.keys(files)
+	.sort()
+	.map((path) => files[path]);
+
+// The wordmark is one image. It is shown as two words either side of the
+// frame by masking the same image twice at different offsets. The numbers
+// below are the pixel bounds of each word within the 1026 x 271 artwork.
+const wordmark = await getImage({ src: longLogo, width: 1026, format: 'webp' });
+const ART = { width: 1026, height: 271, top: 80, bottom: 204 };
+const WORDS = {
+	left: { from: 35, to: 430 }, // "joshua"
+	right: { from: 414, to: 988 }, // "jameshell"
+};
+
+// The two words overlap: the tail of the "j" in "jameshell" curls back under
+// the "a" of "joshua". So each word has a corner cut out of its box. "joshua"
+// loses what lies right of TAIL.left and below TAIL.top (the tail), and
+// "jameshell" loses what lies left of TAIL.right and above TAIL.top (the "a").
+const TAIL = { left: 413, right: 438, top: 182 };
+const OVERLAP = WORDS.left.to - WORDS.right.from;
+
+// Both words get a box as wide as the longer one, so the frame between them
+// stays on the centre line of the page.
+const SIDE = Math.max(WORDS.left.to - WORDS.left.from, WORDS.right.to - WORDS.right.from);
+
+// That puts the wordmark itself off centre, by half the difference between the
+// two words: "joshua" is the shorter, so the lettering sits to the right. On a
+// wide screen it does not show. On a narrow one it does, so there the row is
+// moved back by this much until the frame opens (see the narrow-screen styles).
+const LEAN = (WORDS.right.to - WORDS.right.from - (WORDS.left.to - WORDS.left.from)) / 2;
+
+const word = (side: 'left' | 'right') =>
+	[
+		`--from: ${WORDS[side].from}`,
+		`--span: ${WORDS[side].to - WORDS[side].from}`,
+		`--cut-x: ${TAIL[side] - WORDS[side].from}`,
+		`--cut-y: ${TAIL.top - ART.top}`,
+	].join('; ');
+
+// The star is four quarter pieces, each a right angle with a concave edge. The
+// right angle of each piece points at the centre of the star.
+const CORNERS = [
+	{ at: 'tl', path: 'M28 0V28H0C15 25 25 15 28 0Z' },
+	{ at: 'tr', path: 'M0 0V28H28C13 25 3 15 0 0Z' },
+	{ at: 'bl', path: 'M28 28V0H0C15 3 25 13 28 28Z' },
+	{ at: 'br', path: 'M0 28V0H28C13 3 3 13 0 28Z' },
+];
+---
+
+{/* Decides, before first paint, whether the intro plays. A timer uncovers the
+    page if the main script never arrives. */}
+<script is:inline>
+	(function () {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		var root = document.documentElement;
+		root.classList.add('intro-pending');
+		setTimeout(function () {
+			var intro = document.querySelector('[data-intro]');
+			if (intro && !intro.classList.contains('is-running') && !intro.dataset.done) {
+				root.classList.remove('intro-pending');
+			}
+		}, 4000);
+	})();
+</script>
+
+<div
+	class="intro"
+	data-intro
+	data-handover={handover ? '' : undefined}
+	data-hold={handover ? '' : undefined}
+	aria-hidden="true"
+	style={`--logo: url(${wordmark.src}); --art-w: ${ART.width}; --art-h: ${ART.height}; --art-top: ${ART.top}; --word-h: ${ART.bottom - ART.top}; --side: ${SIDE}; --overlap: ${OVERLAP}; --lean: ${LEAN}`}
+>
+	<div class="intro-row">
+		<span class="intro-side intro-side--left">
+			<span class="intro-word intro-word--left" style={word('left')}></span>
+		</span>
+
+		<div class="intro-frame">
+			<div class="intro-corners">
+				{
+					CORNERS.map((corner) => (
+						<svg class={`intro-corner intro-corner--${corner.at}`} viewBox="0 0 28 28">
+							<path d={corner.path} />
+						</svg>
+					))
+				}
+			</div>
+			<div class="intro-window">
+				<div class="intro-reel">
+					{
+						pictures.map((picture) => (
+							<Image class="intro-pic" data-intro-pic src={picture} alt="" width={640} loading="eager" />
+						))
+					}
+				</div>
+			</div>
+		</div>
+
+		<span class="intro-side intro-side--right">
+			<span class="intro-word intro-word--right" style={word('right')}></span>
+		</span>
+	</div>
+</div>
+
+<style>
+	.intro {
+		--intro-bg: var(--page, #f1eee7); /* the colour of the page beneath */
+		--intro-ink: #494444;
+		--ease: cubic-bezier(0.48, 0.05, 0.35, 0.99);
+		--scale: 0.416; /* artwork pixels to screen pixels */
+		--frame-w: 0px;
+		--frame-h: 0px;
+		--frame-gap: 0px; /* closed, the two words touch and read as one */
+
+		position: fixed;
+		/* Over the page, under the nav bar (1000), which arrives on top of it. */
+		z-index: 900;
+		inset: 0;
+		display: none;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+		background: var(--intro-bg);
+	}
+
+	:global(html.intro-pending) .intro,
+	.intro.is-running {
+		display: flex;
+	}
+
+	.intro-row {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+	}
+
+	.intro-side {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex: none;
+		width: calc(var(--side) * var(--scale) * 1px);
+		overflow: hidden;
+		transition: opacity 0.5s var(--ease);
+	}
+
+	/* The boxes of the two words overlap by the width of the "j" tail, half
+	   from each side, so that closed they sit exactly as in the wordmark. */
+	.intro-side--left {
+		justify-content: flex-end;
+		margin-right: calc(var(--overlap) * var(--scale) * -0.5px);
+	}
+
+	.intro-side--right {
+		margin-left: calc(var(--overlap) * var(--scale) * -0.5px);
+	}
+
+	.intro-word {
+		--cut-at-x: calc(var(--cut-x) * var(--scale) * 1px);
+		--cut-at-y: calc(var(--cut-y) * var(--scale) * 1px);
+
+		flex: none;
+		width: calc(var(--span) * var(--scale) * 1px);
+		height: calc(var(--word-h) * var(--scale) * 1px);
+		background: var(--intro-ink);
+		-webkit-mask: var(--logo) no-repeat;
+		mask: var(--logo) no-repeat;
+		-webkit-mask-size: calc(var(--art-w) * var(--scale) * 1px) calc(var(--art-h) * var(--scale) * 1px);
+		mask-size: calc(var(--art-w) * var(--scale) * 1px) calc(var(--art-h) * var(--scale) * 1px);
+		-webkit-mask-position: calc(var(--from) * var(--scale) * -1px) calc(var(--art-top) * var(--scale) * -1px);
+		mask-position: calc(var(--from) * var(--scale) * -1px) calc(var(--art-top) * var(--scale) * -1px);
+	}
+
+	/* The bottom-right corner of "joshua" holds the tail of the "j". */
+	.intro-word--left {
+		clip-path: polygon(
+			0 0,
+			100% 0,
+			100% var(--cut-at-y),
+			var(--cut-at-x) var(--cut-at-y),
+			var(--cut-at-x) 100%,
+			0 100%
+		);
+	}
+
+	/* The top-left corner of "jameshell" holds the end of the "a". */
+	.intro-word--right {
+		clip-path: polygon(
+			var(--cut-at-x) 0,
+			100% 0,
+			100% 100%,
+			0 100%,
+			0 var(--cut-at-y),
+			var(--cut-at-x) var(--cut-at-y)
+		);
+	}
+
+	.intro-frame {
+		position: relative;
+		flex: none;
+		width: var(--frame-w);
+		height: var(--frame-h);
+		margin: 0 var(--frame-gap);
+		transition:
+			width 0.7s var(--ease),
+			height 0.7s var(--ease),
+			margin 0.5s var(--ease);
+	}
+
+	.intro-corners {
+		position: absolute;
+		z-index: 1;
+		inset: 0;
+		transition: transform 0.6s var(--ease);
+	}
+
+	/* Four quarter pieces. Closed, they meet at the frame's centre point and
+	   read as one star; as the frame opens each rides its own corner. */
+	.intro-corner {
+		position: absolute;
+		width: 28px;
+		height: 28px;
+		fill: var(--intro-ink);
+		opacity: 0;
+		transform: scale(0);
+		transition:
+			opacity 0.3s var(--ease),
+			transform 0.5s var(--ease);
+	}
+
+	.intro-corner--tl {
+		right: 100%;
+		bottom: 100%;
+		margin: 0 1.5px 1.5px 0;
+		transform-origin: 100% 100%;
+	}
+
+	.intro-corner--tr {
+		left: 100%;
+		bottom: 100%;
+		margin: 0 0 1.5px 1.5px;
+		transform-origin: 0% 100%;
+	}
+
+	.intro-corner--bl {
+		right: 100%;
+		top: 100%;
+		margin: 1.5px 1.5px 0 0;
+		transform-origin: 100% 0%;
+	}
+
+	.intro-corner--br {
+		left: 100%;
+		top: 100%;
+		margin: 1.5px 0 0 1.5px;
+		transform-origin: 0% 0%;
+	}
+
+	.intro-window {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+	}
+
+	/* Holds the pictures, so that they can fade as one while still flicking. */
+	.intro-reel {
+		position: absolute;
+		inset: 0;
+	}
+
+	/* The pictures are stacked and swapped by showing one at a time. There is
+	   no fade between them: a flick is a hard cut. */
+	.intro-pic {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		opacity: 0;
+	}
+
+	.intro-pic.is-shown {
+		opacity: 1;
+	}
+
+	/* Step 1: the words part and the star appears between them. */
+	.intro.s1 {
+		--frame-gap: 46px;
+	}
+
+	.intro.s1 .intro-corner {
+		opacity: 1;
+		transform: none;
+	}
+
+	/* Step 2: the star makes a quarter turn. */
+	.intro.s2 .intro-corners {
+		transform: rotate(90deg);
+	}
+
+	/* Step 3: the corners part and the frame opens. The quarter turn is undone
+	   without animating, which is invisible because the star is symmetrical. */
+	.intro.s3 {
+		--frame-w: 300px;
+		--frame-h: 225px;
+	}
+
+	.intro.s3 .intro-corners {
+		transform: none;
+		transition: none;
+	}
+
+	/* Step 4: the frame reaches its viewing size. */
+	.intro.s4 {
+		--frame-w: 394px;
+		--frame-h: 296px;
+	}
+
+	/* Step 5: the frame opens out to the edges of the screen (the size is
+	   measured by the script), the pictures still flicking inside it. From
+	   here the frame is a real window: the cover is swapped for a shadow cast
+	   around the frame, so the page shows through the opening as the pictures
+	   fade as it grows. */
+	.intro.s5 {
+		--frame-w: var(--end-w);
+		--frame-h: var(--end-h);
+		--frame-gap: 80px;
+
+		background: none;
+		pointer-events: none;
+	}
+
+	.intro.s5 .intro-window {
+		box-shadow: 0 0 0 100vmax var(--intro-bg);
+	}
+
+	.intro.s5 .intro-frame {
+		transition:
+			width 1.2s var(--ease),
+			height 1.2s var(--ease),
+			margin 1.2s var(--ease);
+	}
+
+	.intro.s5 .intro-reel {
+		opacity: 0;
+		transition: opacity 0.7s var(--ease) 0.3s;
+	}
+
+	/* With a handover the pictures do not fade. They stay until the page is
+	   ready and then (step 6) are gone at once: a cut to the page, like the
+	   cut from one picture to the next. */
+	.intro[data-handover].s5 .intro-reel {
+		opacity: 1;
+		transition: none;
+	}
+
+	.intro[data-handover].s6 .intro-reel {
+		opacity: 0;
+	}
+
+	.intro.s5 .intro-corner {
+		opacity: 0;
+		transition: opacity 0.6s var(--ease) 0.3s;
+	}
+
+	/* ---------- The nav bar ----------
+	   Held just above its place while the intro plays, then let down as the
+	   frame opens. */
+	:global(html.intro-pending [data-navbar]) {
+		visibility: hidden;
+		opacity: 0;
+		transform: translate(-50%, -28px);
+	}
+
+	:global(html:not(.intro-pending) [data-navbar]) {
+		transition:
+			opacity 0.6s cubic-bezier(0.48, 0.05, 0.35, 0.99),
+			transform 0.8s cubic-bezier(0.48, 0.05, 0.35, 0.99);
+	}
+
+	/* ---------- Narrow screens ---------- */
+
+	@media (max-width: 809px) {
+		.intro {
+			--scale: 0.26;
+		}
+
+		.intro.s1 {
+			--frame-gap: 34px;
+		}
+
+		/* The lettering, not the gap between the words, is what is centred
+		   here: on a screen this narrow the difference is plain to see. Once
+		   the frame opens the words are gone and the frame takes the centre. */
+		.intro-row {
+			transform: translateX(calc(var(--lean) * var(--scale) * -1px));
+			transition: transform 0.7s var(--ease);
+		}
+
+		.intro.s3 .intro-row {
+			transform: none;
+		}
+
+		.intro-corner {
+			width: 20px;
+			height: 20px;
+		}
+
+		/* There is no room for the words beside an open frame, so they bow out
+		   as it opens. */
+		.intro.s3 .intro-side {
+			width: 0;
+			opacity: 0;
+			transition:
+				opacity 0.3s var(--ease),
+				width 0.7s var(--ease);
+		}
+
+		.intro.s3 {
+			--frame-w: 260px;
+			--frame-h: 195px;
+			--frame-gap: 0px;
+		}
+
+		.intro.s4 {
+			--frame-w: 300px;
+			--frame-h: 225px;
+		}
+
+		.intro.s5 {
+			--frame-w: var(--end-w);
+			--frame-h: var(--end-h);
+		}
+	}
+</style>
+
+<script>
+	// How long each picture stays in the frame, in milliseconds. Lower is
+	// faster.
+	const FLICK = 120;
+	// The shortest the flick-through may last before the frame opens out. With
+	// few pictures, or a very quick flick, the set repeats until the frame has
+	// had time to open.
+	const SHORTEST_RUN = 1400;
+	// With a handover: how long after the frame starts to open out the pictures
+	// cut to the page, and the longest they will wait for the page to be ready.
+	const HANDOVER_AT = 300;
+	const LONGEST_HOLD = 4000;
+
+	const root = document.documentElement;
+	const intro = document.querySelector<HTMLElement>('[data-intro]');
+
+	if (intro && root.classList.contains('intro-pending')) {
+		const pictures = [...intro.querySelectorAll<HTMLImageElement>('[data-intro-pic]')];
+		const handover = intro.hasAttribute('data-handover');
+		const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(0, ms)));
+
+		// Only a picture that has already arrived is shown, so a slow connection
+		// holds the previous one a little longer rather than showing a gap.
+		const show = (picture: HTMLImageElement | undefined) => {
+			if (picture && !(picture.complete && picture.naturalWidth > 0)) return;
+			pictures.forEach((other) => other.classList.toggle('is-shown', other === picture));
+		};
+
+		// The pictures flick for as long as this is set.
+		let flicking = false;
+
+		const finish = () => {
+			flicking = false;
+			intro.classList.remove('is-running');
+			intro.dataset.done = 'true';
+			root.classList.remove('intro-pending');
+		};
+
+		const play = async () => {
+			intro.classList.add('is-running');
+			// Decode the pictures while the wordmark is on screen, so the first
+			// flicks do not stutter.
+			pictures.forEach((picture) => picture.decode().catch(() => undefined));
+
+			await wait(300);
+			intro.classList.add('s1');
+			await wait(500);
+			intro.classList.add('s2');
+			await wait(600);
+			intro.classList.add('s3');
+			window.setTimeout(() => intro.classList.add('s4'), 700);
+
+			// Flick through the pictures as the frame opens, and keep going until
+			// the intro is over. Each flick is timed from the start of the run,
+			// so the pace does not drift.
+			const began = performance.now();
+			flicking = pictures.length > 0;
+			const flick = async () => {
+				for (let i = 0; flicking; i++) {
+					show(pictures[i % pictures.length]);
+					await wait(began + (i + 1) * FLICK - performance.now());
+				}
+			};
+			void flick();
+
+			// Every picture gets a turn in the frame before it opens out, and the
+			// opening starts on a cut.
+			const flicks = Math.max(pictures.length, Math.ceil(SHORTEST_RUN / FLICK));
+			await wait(began + flicks * FLICK - performance.now());
+
+			// Open the frame out to the edges of the screen. The pictures carry on
+			// inside it and fade away as it gets there.
+			intro.style.setProperty('--end-w', `${intro.clientWidth}px`);
+			intro.style.setProperty('--end-h', `${intro.clientHeight}px`);
+			const opened = performance.now();
+			intro.classList.add('s4', 's5');
+
+			await wait(200);
+			root.classList.remove('intro-pending');
+			if (!handover) {
+				await wait(1200);
+				finish();
+				return;
+			}
+
+			// Flick on until the frame is part open and the page beneath says it
+			// is ready (but not for ever), then cut to it, on the beat.
+			await wait(opened + HANDOVER_AT - performance.now());
+			const held = performance.now();
+			while (intro.hasAttribute('data-hold') && performance.now() - held < LONGEST_HOLD) await wait(30);
+			const cuts = Math.ceil((performance.now() - began) / FLICK);
+			await wait(began + cuts * FLICK - performance.now());
+			flicking = false;
+			intro.classList.add('s6');
+			// The frame finishes opening round the page.
+			await wait(Math.max(opened + 1300, performance.now() + 400) - performance.now());
+			finish();
+		};
+
+		play().catch(finish);
+	}
+</script>

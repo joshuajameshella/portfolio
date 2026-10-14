@@ -8,6 +8,7 @@ image: ../../assets/image-04.png
 imageAlt: Cover artwork for the Driftwood project
 publishDate: 2024-06-30
 draft: false
+placeholder: true                 # stand-in text: remove once written
 ---
 
 Driftwood is the writing tool I always wanted: a plain, fast surface that holds years of scattered notes and gets out of the way the moment you start typing.

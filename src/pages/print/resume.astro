@@ -1,0 +1,519 @@
+---
+// src/pages/print/resume.astro
+//
+// The resume laid out for paper: one sheet of A4, from which
+// `npm run resume:pdf` makes public/josh-hellawell-resume.pdf, the file the
+// "Download resume" button on the about page serves. The site has no resume
+// page of its own; this one is only for printing from, is linked from
+// nowhere, and search engines are told to leave it alone.
+//
+// A cream sidebar down the left holds a full-length photograph, how to get
+// in touch, the skills and the education; the main column holds the name, the
+// profile and the career, newest first, on a thin line that fades with age.
+// Everything is sized in millimetres and points, as for print.
+//
+// What it says comes from src/data/resume.ts.
+// British English throughout. No em-dashes.
+
+import { Image } from 'astro:assets';
+import photo from '../../assets/about-portrait.jpg';
+import { RESUME } from '../../data/resume';
+
+const ACCENT = '#1f4e8c';
+const PAPER = '#e7e1d5'; // what the oldest stretch of the line is mixed towards
+
+const { firstName, lastName, title, employer, location, lede, focus, contact, skills, education } = RESUME;
+
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthsAt = (yearMonth: string) => {
+	const [year, month] = yearMonth.split('-').map(Number);
+	return year * 12 + month - 1;
+};
+const monthName = (yearMonth: string) => `${SHORT[Number(yearMonth.split('-')[1]) - 1]} ${yearMonth.split('-')[0]}`;
+const lengthOf = (months: number) => {
+	const years = Math.floor(months / 12);
+	const rest = months % 12;
+	return [years && `${years} ${years === 1 ? 'yr' : 'yrs'}`, rest && `${rest} ${rest === 1 ? 'mo' : 'mos'}`].filter(Boolean).join(' ');
+};
+
+// The present, for the role that has not ended. Fixed when the PDF is made.
+const today = new Date();
+const thisMonth = today.getFullYear() * 12 + today.getMonth();
+const began = RESUME.roles.reduce((first, role) => (monthsAt(role.start) < monthsAt(first) ? role.start : first), RESUME.roles[0].start);
+
+const roles = RESUME.roles.map((role, index) => {
+	const age = RESUME.roles.length > 1 ? 1 - index / (RESUME.roles.length - 1) : 1;
+	return {
+		...role,
+		town: role.location?.replace(', England', ''),
+		dates: `${monthName(role.start)} – ${role.end ? monthName(role.end) : 'Present'}`,
+		length: lengthOf((role.end ? monthsAt(role.end) : thisMonth) - monthsAt(role.start) + 1),
+		tone: `color-mix(in oklab, ${ACCENT} ${Math.round(24 + 76 * age)}%, ${PAPER})`,
+	};
+});
+
+const website = contact.find((item) => item.href?.startsWith('http'));
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&display=swap"
+		/>
+		<title>{firstName} {lastName} · Resume</title>
+	</head>
+	<body>
+		<article class="sheet" data-resume>
+			<aside class="side">
+				<Image class="photo" src={photo} alt={`${firstName} ${lastName}`} width={420} quality={72} loading="eager" />
+
+				<section class="block">
+					<h2 class="kicker">Contact</h2>
+					<ul class="contact">
+						<li>{location}</li>
+						{contact.map((item) => <li>{item.href ? <a href={item.href}>{item.label}</a> : item.label}</li>)}
+					</ul>
+				</section>
+
+				<section class="block">
+					<h2 class="kicker">Skills</h2>
+					{
+						skills.map((group) => (
+							<div class="group">
+								<h3 class="group-name">{group.name}</h3>
+								<ul class="tags">
+									{group.skills.map((skill) => (
+										<li>{skill}</li>
+									))}
+								</ul>
+							</div>
+						))
+					}
+				</section>
+
+				<section class="block">
+					<h2 class="kicker">Education</h2>
+					{
+						education.map((study) => (
+							<div class="study">
+								<h3 class="study-place">{study.place}</h3>
+								<p class="study-course">{study.course}</p>
+								<p class="study-dates">{study.dates.replace(' to ', ' – ')}</p>
+							</div>
+						))
+					}
+				</section>
+
+				<p class="made">
+					{LONG[today.getMonth()]} {today.getFullYear()}
+					{website && (
+						<>
+							<br />
+							<a href={website.href}>{website.label}</a>
+						</>
+					)}
+				</p>
+			</aside>
+
+			<main class="main">
+				<header class="head">
+					<h1 class="name">{firstName} {lastName}</h1>
+					<p class="post">{title} <span>at {employer}</span></p>
+				</header>
+
+				<section class="profile">
+					<p class="lede">{lede}</p>
+					<p class="focus">{focus}</p>
+				</section>
+
+				<section class="experience">
+					<h2 class="kicker kicker--rule">
+						<span>Experience</span>
+						<span class="kicker-aside">{monthName(began)} – present · {lengthOf(thisMonth - monthsAt(began) + 1)}</span>
+					</h2>
+					<ol class="roles">
+						{
+							roles.map((role) => (
+								<li class="role" style={`--tone: ${role.tone}`}>
+									<div class="role-head">
+										<h3 class="company">{role.company}</h3>
+										<p class="when">
+											{role.dates} <span>· {role.length}</span>
+										</p>
+									</div>
+									<p class="role-title">
+										{role.title}
+										{role.town && <span> · {role.town}</span>}
+									</p>
+									{role.summary && <p class="summary">{role.summary}</p>}
+									{role.points.length > 0 && (
+										<ul class="points">
+											{role.points.map((point) => (
+												<li>{point.text}</li>
+											))}
+										</ul>
+									)}
+								</li>
+							))
+						}
+					</ol>
+				</section>
+			</main>
+		</article>
+	</body>
+</html>
+
+<style is:global>
+	@page {
+		size: A4;
+		margin: 0;
+	}
+
+	html,
+	body {
+		margin: 0;
+		background: #fff;
+	}
+
+	/* On screen, the sheet on a grey desk, so it can be looked over. */
+	@media screen {
+		html {
+			background: #d9d6d0;
+		}
+
+		body {
+			padding: 10mm 0;
+			background: none;
+		}
+	}
+</style>
+
+<style>
+	.sheet {
+		--ink: #16161a;
+		--text: #3a3a40;
+		--muted: #75716a;
+		--line: rgba(22, 22, 26, 0.14);
+		--accent: #1f4e8c;
+		--cream: #f1eee7;
+		--serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+		--sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+		--mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+		display: grid;
+		grid-template-columns: 58mm minmax(0, 1fr);
+		box-sizing: border-box;
+		width: 210mm;
+		height: 297mm;
+		margin: 0 auto;
+		overflow: hidden;
+		background: #fff;
+		font-family: var(--sans);
+		font-size: 7.9pt;
+		line-height: 1.36;
+		color: var(--text);
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	@media screen {
+		.sheet {
+			box-shadow: 0 6px 30px rgba(0, 0, 0, 0.18);
+		}
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	ul,
+	ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	h1,
+	h2,
+	h3,
+	p {
+		margin: 0;
+	}
+
+	/* Small capitals in the mono face, spaced out: the heading of a block. */
+	.kicker {
+		font-family: var(--mono);
+		font-size: 6.6pt;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	/* ---------- The sidebar ---------- */
+
+	.side {
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		padding: 12mm 6.5mm 10mm 8.5mm;
+		background: var(--cream);
+	}
+
+	/* The whole of me, in a tall frame rounded at the top, as an arch. */
+	.photo {
+		display: block;
+		width: 100%;
+		height: 62mm;
+		border-radius: 22mm 22mm 2.5mm 2.5mm;
+		object-fit: cover;
+		object-position: 50% 62%;
+	}
+
+	.block {
+		margin-top: 6.5mm;
+	}
+
+	.block .kicker {
+		padding-bottom: 1.6mm;
+		margin-bottom: 2.6mm;
+		border-bottom: 0.6pt solid var(--line);
+	}
+
+	.contact li {
+		font-size: 8.2pt;
+		line-height: 1.6;
+		color: var(--ink);
+	}
+
+	.group + .group {
+		margin-top: 3mm;
+	}
+
+	.group-name {
+		margin-bottom: 1.2mm;
+		font-size: 7.6pt;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.2mm;
+	}
+
+	.tags li {
+		padding: 0.5mm 1.8mm;
+		border: 0.6pt solid rgba(22, 22, 26, 0.22);
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.6);
+		font-family: var(--mono);
+		font-size: 6.4pt;
+		line-height: 1.5;
+		color: var(--text);
+	}
+
+	.study-place {
+		font-family: var(--serif);
+		font-size: 12.5pt;
+		font-weight: 400;
+		line-height: 1.1;
+		color: var(--ink);
+	}
+
+	.study-course {
+		margin-top: 1mm;
+		font-size: 7.8pt;
+	}
+
+	.study-dates {
+		margin-top: 0.8mm;
+		font-family: var(--mono);
+		font-size: 6.8pt;
+		color: var(--muted);
+	}
+
+	/* When it was made, and where the latest version lives: at the foot. */
+	.made {
+		margin-top: auto;
+		font-family: var(--mono);
+		font-size: 6.4pt;
+		line-height: 1.6;
+		color: var(--muted);
+	}
+
+	/* ---------- The main column ---------- */
+
+	.main {
+		box-sizing: border-box;
+		padding: 11mm 11mm 9mm 9mm;
+	}
+
+	.name {
+		font-family: var(--serif);
+		font-size: 32pt;
+		font-weight: 400;
+		line-height: 0.9;
+		letter-spacing: -0.01em;
+		color: var(--ink);
+	}
+
+	.post {
+		margin-top: 2.2mm;
+		font-size: 9.6pt;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.post span {
+		font-weight: 400;
+		color: var(--text);
+	}
+
+	.profile {
+		margin-top: 5mm;
+		padding-top: 3.6mm;
+		border-top: 0.9pt solid var(--ink);
+	}
+
+	.lede {
+		font-family: var(--serif);
+		font-size: 12.5pt;
+		line-height: 1.25;
+		color: var(--ink);
+	}
+
+	.focus {
+		margin-top: 1.6mm;
+		font-family: var(--mono);
+		font-size: 7.4pt;
+		color: var(--accent);
+	}
+
+	.experience {
+		margin-top: 4.2mm;
+	}
+
+	.kicker--rule {
+		display: flex;
+		justify-content: space-between;
+		padding-top: 2.6mm;
+		margin-bottom: 3.6mm;
+		border-top: 0.9pt solid var(--ink);
+	}
+
+	.kicker-aside {
+		letter-spacing: 0.04em;
+		text-transform: none;
+	}
+
+	/* Each role on a thin line, coloured by its age, with a ring where it
+	   begins. */
+	.role {
+		position: relative;
+		padding: 0 0 2.6mm 5mm;
+		break-inside: avoid;
+	}
+
+	.role::before {
+		content: '';
+		position: absolute;
+		top: 2.2mm;
+		bottom: 0;
+		left: 0.7mm;
+		width: 1.1pt;
+		background: var(--tone);
+	}
+
+	.role::after {
+		content: '';
+		position: absolute;
+		top: 1.2mm;
+		left: 0;
+		width: 1.6mm;
+		height: 1.6mm;
+		box-sizing: border-box;
+		border: 1.2pt solid var(--tone);
+		border-radius: 50%;
+		background: #fff;
+	}
+
+	.role:last-child {
+		padding-bottom: 0;
+	}
+
+	.role-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4mm;
+	}
+
+	.company {
+		font-family: var(--serif);
+		font-size: 13.5pt;
+		font-weight: 400;
+		line-height: 1;
+		color: var(--ink);
+	}
+
+	.when {
+		flex: none;
+		font-family: var(--mono);
+		font-size: 6.9pt;
+		color: var(--ink);
+	}
+
+	.when span {
+		color: var(--muted);
+	}
+
+	.role-title {
+		margin-top: 0.9mm;
+		font-size: 8pt;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.role-title span {
+		font-weight: 400;
+		color: var(--muted);
+	}
+
+	.summary {
+		margin-top: 1mm;
+	}
+
+	.points {
+		margin-top: 1.1mm;
+	}
+
+	.points li {
+		position: relative;
+		padding-left: 3.4mm;
+	}
+
+	.points li + li {
+		margin-top: 0.45mm;
+	}
+
+	/* A short dash in the accent, for each point. */
+	.points li::before {
+		content: '';
+		position: absolute;
+		top: 0.72em;
+		left: 0;
+		width: 1.8mm;
+		height: 0.8pt;
+		background: var(--accent);
+	}
+</style>

@@ -1,28 +1,40 @@
 ---
 // src/pages/projects.astro
 //
-// Projects index: a responsive grid of hero cards. Mirrors the standalone
-// document structure of index.astro (ambient background plus floating navbar).
+// Projects index: each project laid as a mosaic across the width of the
+// window. A project is a long piece of work set down a piece at a time, as a
+// mosaic is, so each one is shown as a picture laid stone by stone, with a few
+// lines about the project underneath. (Writing, which goes with books, has the
+// bookshelf: see writing.astro.) Mirrors the standalone document structure of
+// the other pages (cream background plus floating navbar).
 // British English throughout. No em-dashes.
 
 import { getCollection } from 'astro:content';
 import Navbar from '../components/Navbar.astro';
-import Card from '../components/Card.astro';
+import MosaicStrip from '../components/MosaicStrip.astro';
+import { MOSAICS } from '../data/mosaics';
 
 // Pull every published project from the content collection. Drafts are kept out
-// of the index, and the cards are ordered by their index field ("01", "02", ...)
-// so the grid reads in the same deliberate order regardless of file system order.
+// of the index, and the projects are ordered by their index field ("01", "02",
+// ...) so the mosaics run in the same deliberate order regardless of file
+// system order.
 const projects = (await getCollection('projects', ({ data }) => !data.draft))
 	.sort((a, b) => a.data.index.localeCompare(b.data.index));
+
+// A project is shown as the mosaic it names, or else takes the next in turn.
+const mosaicFor = (name: string | undefined, position: number) =>
+	MOSAICS.find((mosaic) => mosaic.id === name) ?? MOSAICS[position % MOSAICS.length];
 ---
 
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content="Projects by Josh Hellawell, each laid as a mosaic." />
 		<title>Projects · joshuajameshell</title>
 	</head>
 	<body>
@@ -30,22 +42,16 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
 
 		<main id="main-content" class="projects">
 			<h1 class="visually-hidden">Projects</h1>
-			<section class="grid" aria-label="Projects">
-				{
-					projects.map((project) => (
-						<Card
-							index={project.data.index}
-							year={project.data.year}
-							tags={project.data.tags}
-							title={project.data.title}
-							description={project.data.description}
-							href={`/projects/${project.id}`}
-							image={project.data.image?.src}
-							imageAlt={project.data.imageAlt}
-						/>
-					))
-				}
-			</section>
+			<MosaicStrip
+				label="Projects"
+				projects={projects.map((project, position) => ({
+					id: project.id,
+					title: project.data.title,
+					description: project.data.description,
+					href: `/projects/${project.id}`,
+					mosaic: mosaicFor(project.data.mosaic, position),
+				}))}
+			/>
 		</main>
 	</body>
 </html>
@@ -53,7 +59,15 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
 <style is:global>
 	html,
 	body {
-		background: #f0eee6;
+		background: #f1eee7;
+	}
+
+	/* The mosaic is centred in a full-height main, so the default body margin
+	   would only add a sliver of scroll. Nothing may run off sideways: the
+	   strip is the full width of the window. */
+	body {
+		margin: 0;
+		overflow-x: clip;
 	}
 
 	/* Visually hidden but available to assistive tech. */
@@ -72,45 +86,23 @@ const projects = (await getCollection('projects', ({ data }) => !data.draft))
 
 <style>
 	.projects {
-		/* Clear the fixed navbar (top: 24px) and give the page breathing room. */
+		/* Clear the fixed navbar (top: 24px) and sit the mosaic in the middle
+		   of the viewport, since it is the only thing on the page. */
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 		max-width: 1200px;
+		min-height: 100svh;
 		margin: 0 auto;
-		padding: 140px 24px 80px;
+		padding: 118px 24px 10px;
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 	}
 
-	/* Responsive grid: the column count follows the viewport. auto-fit packs in
-	   as many tracks as fit at --card-min wide, then stretches them to share the
-	   row (1fr each). Lower --card-min for more columns, raise it for fewer.
-	   The min(100%, ...) floor keeps a single card from overflowing narrow
-	   viewports; justify-items: center keeps a partly filled final row tidy. */
-	.grid {
-		/* Minimum card width before the grid wraps to fewer columns. The split
-		   card layout gets tight below roughly 520px on desktop, so treat that
-		   as a practical floor for this value. */
-		--card-min: 560px;
-
-		display: grid;
-		grid-template-columns: repeat(
-			auto-fit,
-			minmax(min(100%, var(--card-min)), 1fr)
-		);
-		justify-items: center;
-		gap: 56px 40px;
-	}
-
-	/* Below 1800px, force a single card per row. The multi-column auto-fit grid
-	   above only kicks in on very wide (1800px+) screens. */
-	@media (max-width: 1799.98px) {
-		.grid {
-			grid-template-columns: 1fr;
-		}
-	}
-
 	@media (max-width: 768px) {
 		.projects {
-			padding-top: 120px;
+			padding: 108px 12px 32px;
 		}
 	}
 </style>

@@ -1,0 +1,1301 @@
+---
+// Bookshelf carousel.
+// Each entry is a solid 3D book: spine, front and back covers, and page edges,
+// stood in a spaced row and angled so the spine, front cover and top of the
+// pages all show. On narrow screens the same books lie on their sides in a
+// stacked pile instead. Hovering slides a book out towards the reader and
+// leaving puts it back in line; clicking turns it to face the reader and swings
+// the cover open, revealing a short summary and a link to the full post. The
+// row scrolls sideways once the books outgrow it, with arrow controls beneath.
+// Self-contained Astro component: scoped styles, TypeScript Props.
+// British English throughout. No em-dashes.
+//
+// All of the motion is driven by three registered custom properties set on
+// each book (see the @property block): --turn (angled to facing the reader),
+// --open (cover swings open) and --lift (hover). Transforms and widths are
+// calculated from them, so a single transition per property keeps the book,
+// its cover and its slot in the row in step.
+
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+
+interface Book {
+	id: string; // used for the panel id, example "tidal"
+	index: string; // example "01"
+	year: string; // example "2025"
+	tags: string[]; // example ["Coastal", "Web App"]
+	title: string;
+	description: string;
+	href: string; // full post
+	image?: ImageMetadata; // cover art; falls back to a plain cloth colour
+	imageAlt?: string;
+}
+
+interface Props {
+	books: Book[];
+	label?: string; // accessible name for the shelf
+}
+
+const { books, label = 'Bookshelf' } = Astro.props;
+
+// Every book shares one size, set in the styles, so the row lines up. They are
+// bound as old library books are, in cloth with gold tooling; only the colour
+// of the cloth varies, cycled by position: oxblood, bottle green, navy, tan,
+// plum and chocolate. The cover art appears once, inside, as a frontispiece.
+const CLOTHS = ['#5e1f1d', '#1f3b2c', '#1c2b45', '#7a5232', '#45253d', '#3b2a1f'];
+
+// The source art is large, so a web-sized copy is generated for the covers. It
+// is wide enough to fill a portrait cover at 2x without visible softening.
+const shelf = await Promise.all(
+	books.map(async (book, i) => {
+		const art = book.image
+			? await getImage({ src: book.image, width: 1000, format: 'webp' })
+			: undefined;
+
+		const style = [
+			`--cloth: ${CLOTHS[i % CLOTHS.length]}`,
+			// Stacking order for the pile on narrow screens: each book sits
+			// over the one below it, which hides that book's cover.
+			`--z: ${books.length - i}`,
+			art ? `--art: url('${art.src}')` : '',
+		]
+			.filter(Boolean)
+			.join('; ');
+
+		return {
+			...book,
+			art: art?.src,
+			style,
+			panelId: `book-${book.id}`,
+			// Year and tags joined with bullet separators, matching the cards.
+			meta: [book.year, ...book.tags].join(' • '),
+		};
+	})
+);
+---
+
+<section class="bookshelf" aria-label={label} data-bookshelf>
+	<div class="track" data-track>
+		<ul class="row">
+			{
+				shelf.map((book) => (
+					<li class="book" style={book.style} data-book>
+						{/* The book itself is drawn in 3D below; this invisible
+						    button sits over it as the click and focus target. */}
+						<button
+							class="pick"
+							type="button"
+							aria-label={book.title}
+							aria-expanded="false"
+							aria-controls={book.panelId}
+							data-pick
+						/>
+
+						<div class="model">
+							<div class="shadow" aria-hidden="true" />
+							<div class="face spine" aria-hidden="true">
+								<span class="spine-num">{book.index}</span>
+								<span class="spine-title">{book.title}</span>
+								<span class="spine-year">{book.year}</span>
+							</div>
+							<div class="face top" aria-hidden="true" />
+							<div class="face bottom" aria-hidden="true" />
+							<div class="face fore" aria-hidden="true" />
+							<div class="face side back-cover" aria-hidden="true" />
+
+							{/* First page, under the front cover. inert until the
+							    book is opened. */}
+							<div
+								class="face side leaf"
+								id={book.panelId}
+								role="group"
+								aria-label={book.title}
+								inert
+								data-leaf
+							>
+								<div class="page">
+									<button
+										class="close"
+										type="button"
+										aria-label={`Close ${book.title}`}
+										data-close
+									>
+										<svg
+											viewBox="0 0 24 24"
+											width="14"
+											height="14"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											aria-hidden="true"
+										>
+											<path d="M18 6 6 18" />
+											<path d="m6 6 12 12" />
+										</svg>
+									</button>
+									<span class="page-num">{book.index}</span>
+									<h2 class="page-title">{book.title}</h2>
+									<p class="page-desc">{book.description}</p>
+									<a class="page-cta" href={book.href} data-cta>
+										<span>Read more</span>
+										<svg
+											viewBox="0 0 24 24"
+											width="14"
+											height="14"
+											fill="none"
+											stroke="currentColor"
+											stroke-width="2"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+											aria-hidden="true"
+										>
+											<path d="M5 12h14" />
+											<path d="m13 6 6 6-6 6" />
+										</svg>
+									</a>
+								</div>
+							</div>
+
+							{/* Front cover, hinged at the spine. */}
+							<div class="face side hinge" aria-hidden="true">
+								<div class="cover">
+									<div class="cover-front">
+										<span class="cover-num">{book.index}</span>
+										<span class="cover-title">{book.title}</span>
+									</div>
+									<div class="cover-back">
+										<div class="endpaper">
+											<div class={book.art ? 'plate' : 'plate plain'} />
+											<p class="endpaper-meta">{book.meta}</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+
+	<div class="controls">
+		<button class="nav" type="button" aria-label="Scroll books left" data-prev>
+			<svg
+				viewBox="0 0 24 24"
+				width="16"
+				height="16"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M19 12H5" />
+				<path d="m11 18-6-6 6-6" />
+			</svg>
+		</button>
+		<p class="hint">Pick a book to open it</p>
+		<button class="nav" type="button" aria-label="Scroll books right" data-next>
+			<svg
+				viewBox="0 0 24 24"
+				width="16"
+				height="16"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M5 12h14" />
+				<path d="m13 6 6 6-6 6" />
+			</svg>
+		</button>
+	</div>
+</section>
+
+<script>
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	document.querySelectorAll<HTMLElement>('[data-bookshelf]').forEach((shelf) => {
+		const track = shelf.querySelector<HTMLElement>('[data-track]')!;
+		const prev = shelf.querySelector<HTMLButtonElement>('[data-prev]')!;
+		const next = shelf.querySelector<HTMLButtonElement>('[data-next]')!;
+		const books = Array.from(shelf.querySelectorAll<HTMLElement>('[data-book]'));
+
+		let current: HTMLElement | null = null;
+		let followFrame = 0;
+
+		// ---- Carousel ---------------------------------------------------------
+
+		// Show the arrows only while the books overflow, and grey out whichever
+		// end has been reached. The edge fade follows the same state.
+		const updateControls = () => {
+			const max = track.scrollWidth - track.clientWidth;
+			const overflowing = max > 2;
+			const atStart = track.scrollLeft <= 2;
+			const atEnd = track.scrollLeft >= max - 2;
+
+			shelf.classList.toggle('is-scrollable', overflowing);
+			shelf.classList.toggle('at-start', atStart);
+			shelf.classList.toggle('at-end', atEnd);
+			prev.disabled = !overflowing || atStart;
+			next.disabled = !overflowing || atEnd;
+		};
+
+		const scrollShelf = (direction: number) => {
+			track.scrollBy({
+				left: direction * track.clientWidth * 0.75,
+				behavior: reduceMotion.matches ? 'auto' : 'smooth',
+			});
+		};
+
+		prev.addEventListener('click', () => scrollShelf(-1));
+		next.addEventListener('click', () => scrollShelf(1));
+		track.addEventListener('scroll', updateControls, { passive: true });
+
+		// Books change width as they open and close, so watch them as well as
+		// the track itself.
+		const resize = new ResizeObserver(updateControls);
+		resize.observe(track);
+		books.forEach((book) => resize.observe(book));
+
+		// Keep an opening book in view while it widens, easing the scroll so
+		// the row glides along with the animation instead of jumping after it.
+		const follow = (book: HTMLElement) => {
+			cancelAnimationFrame(followFrame);
+			const until = performance.now() + 1600;
+
+			const step = () => {
+				const view = track.getBoundingClientRect();
+				const rect = book.getBoundingClientRect();
+				const pad = 40;
+				let delta = 0;
+
+				if (rect.width > view.width - pad * 2) {
+					delta = rect.left + rect.width / 2 - (view.left + view.width / 2);
+				} else if (rect.right > view.right - pad) {
+					delta = rect.right - (view.right - pad);
+				} else if (rect.left < view.left + pad) {
+					delta = rect.left - (view.left + pad);
+				}
+
+				if (Math.abs(delta) > 0.5) {
+					track.scrollLeft += reduceMotion.matches ? delta : delta * 0.18;
+				}
+
+				// Up and down too: in the pile on narrow screens an opening book
+				// grows taller and can run off the bottom of the screen. The top
+				// margin clears the floating navbar.
+				const top = 96;
+				const bottom = window.innerHeight - 24;
+				let deltaY = 0;
+
+				if (rect.height > bottom - top || rect.top < top) {
+					deltaY = rect.top - top;
+				} else if (rect.bottom > bottom) {
+					deltaY = rect.bottom - bottom;
+				}
+
+				if (Math.abs(deltaY) > 0.5) {
+					window.scrollBy(0, reduceMotion.matches ? deltaY : deltaY * 0.18);
+				}
+				if (performance.now() < until) followFrame = requestAnimationFrame(step);
+			};
+
+			followFrame = requestAnimationFrame(step);
+		};
+
+		// ---- Opening and closing ---------------------------------------------
+
+		const parts = (book: HTMLElement) => ({
+			pick: book.querySelector<HTMLButtonElement>('[data-pick]')!,
+			leaf: book.querySelector<HTMLElement>('[data-leaf]')!,
+			cta: book.querySelector<HTMLAnchorElement>('[data-cta]')!,
+		});
+
+		// Focus only follows the book for keyboard users. A book opened with
+		// the mouse leaves focus alone, so closing it (even with Escape) does
+		// not leave a focus ring behind on the book.
+		let openedByKeyboard = false;
+
+		const open = (book: HTMLElement, { viaKeyboard = false } = {}) => {
+			const { pick, leaf, cta } = parts(book);
+			book.classList.add('is-open');
+			pick.setAttribute('aria-expanded', 'true');
+			leaf.inert = false;
+			current = book;
+			openedByKeyboard = viaKeyboard;
+			if (viaKeyboard) cta.focus({ preventScroll: true });
+			follow(book);
+		};
+
+		const close = (book: HTMLElement, { restoreFocus = false } = {}) => {
+			const { pick, leaf } = parts(book);
+			book.classList.remove('is-open');
+			pick.setAttribute('aria-expanded', 'false');
+			leaf.inert = true;
+			if (current === book) current = null;
+			if (restoreFocus) {
+				pick.focus({ preventScroll: true });
+			} else if (document.activeElement instanceof HTMLElement && book.contains(document.activeElement)) {
+				document.activeElement.blur();
+			}
+		};
+
+		books.forEach((book) => {
+			const { pick } = parts(book);
+
+			// A click with no pointer detail came from Enter or Space.
+			pick.addEventListener('click', (event) => {
+				// One book open at a time.
+				if (current) close(current);
+				open(book, { viaKeyboard: event.detail === 0 });
+			});
+
+			book.querySelector('[data-close]')!.addEventListener('click', (event) => {
+				close(book, {
+					restoreFocus: openedByKeyboard || (event as MouseEvent).detail === 0,
+				});
+			});
+		});
+
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && current) {
+				close(current, { restoreFocus: openedByKeyboard });
+			}
+		});
+
+		// A click anywhere off the open book puts it back, unless it was on
+		// another book (which opens that one instead) or the carousel arrows.
+		document.addEventListener('click', (event) => {
+			if (!current) return;
+			const target = event.target as Element;
+			if (current.contains(target)) return;
+			if (target.closest('[data-pick], [data-prev], [data-next]')) return;
+			close(current);
+		});
+
+		updateControls();
+	});
+</script>
+
+<style is:global>
+	/* Registered so they can be transitioned. Each book animates these and
+	   every transform below is derived from them. */
+	@property --turn {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0;
+	}
+
+	@property --open {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0;
+	}
+
+	@property --lift {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0;
+	}
+</style>
+
+<style>
+	/* ----------------------------------------------------------------------
+	   Tokens. Scoped to the shelf; the ink, serif and sans stacks match Card.
+	   ---------------------------------------------------------------------- */
+	.bookshelf {
+		--ink: #2b231c; /* printers' ink, warm and not quite black */
+		--paper: #f8f2e3;
+		--paper-edge: #e6dfcf;
+		--endpaper: #eee5cf;
+		--foil: #c9a45c; /* gold tooling */
+		--foil-light: #ead39a;
+		--spine-text: #e3c88a;
+		--paper-old: #efe4c8; /* the page edges, yellowed with age */
+		/* The weave of the bookcloth, laid over its colour. */
+		--weave:
+			repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+			repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px);
+
+		/* One size for every book, so their tops and bottoms line up and none
+		   looks nearer or larger than the rest. */
+		--book-h: 380px;
+		--spine: 56px; /* thickness */
+		--page: 260px; /* cover width, which is also the depth of the book */
+		--board: 6px; /* how far the cover boards overhang the pages */
+		--gap: 24px; /* space between books, enough for each cover to show */
+
+		--angle: 22deg; /* how far each book is turned to show its cover */
+		--tilt: -12deg; /* viewed from a little above, to show the page tops */
+		--pull: 84px; /* how far a hovered book slides out of the row */
+		--lay: 0; /* 1 lays each book on its side, for the pile on narrow screens */
+
+		--serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		/* The gold on the covers is set in Caslon, in capitals, as the old
+		   publishers' bindings were. */
+		--tooled: 'Libre Caslon Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+		--sans: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+		--ease-turn: cubic-bezier(0.25, 0.8, 0.3, 1);
+		--ease-swing: cubic-bezier(0.55, 0.05, 0.25, 1);
+
+		position: relative;
+		width: 100%;
+	}
+
+	/* ---- Track: the scrolling row of books ---------------------------------- */
+	.track {
+		/* Head room for the angled books, the hover pull and the cover as it
+		   swings towards the reader, which the horizontal scroll container
+		   would otherwise clip. */
+		padding: 64px 40px 96px;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
+		overscroll-behavior-x: contain;
+	}
+
+	.track::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* Sized to its books and centred while it fits. Auto margins fall back to
+	   zero once the row overflows, so the first book is never cut off. */
+	.row {
+		display: flex;
+		align-items: flex-end;
+		gap: var(--gap);
+		width: max-content;
+		margin: 0 auto;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Fade the books out at whichever edge still has more to scroll to. */
+	.bookshelf.is-scrollable .track {
+		--fade-start: 40px;
+		--fade-end: 40px;
+		-webkit-mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--fade-start),
+			#000 calc(100% - var(--fade-end)),
+			transparent
+		);
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--fade-start),
+			#000 calc(100% - var(--fade-end)),
+			transparent
+		);
+	}
+
+	.bookshelf.at-start .track {
+		--fade-start: 0px;
+	}
+
+	.bookshelf.at-end .track {
+		--fade-end: 0px;
+	}
+
+	/* ---- A book: its slot in the row ---------------------------------------- */
+	.book {
+		/* Footprint of the closed, angled book: its spine plus the turned
+		   cover. Swapped for a lying book in the pile on narrow screens. */
+		--closed-w: calc(
+			var(--spine) * cos(var(--angle)) + var(--page) * sin(var(--angle))
+		);
+		--closed-h: var(--book-h);
+
+		position: relative;
+		flex: none;
+		/* The slot holds the closed book, one cover once turned to face the
+		   reader, and two pages once the cover is open. */
+		width: calc(
+			var(--closed-w) * (1 - var(--turn)) + var(--page) * (var(--turn) + var(--open))
+		);
+		height: calc(var(--closed-h) * (1 - var(--turn)) + var(--book-h) * var(--turn));
+		perspective: 1700px;
+		/* Eye level at the top of the books, so the page tops show. */
+		perspective-origin: 50% 0%;
+
+		/* Closing: the cover shuts, then the book turns back into the row. */
+		transition:
+			--open 0.55s var(--ease-swing),
+			--turn 0.55s var(--ease-turn) 0.45s,
+			--lift 0.45s var(--ease-turn);
+	}
+
+	/* Opening: the book turns to face the reader, then the cover swings open. */
+	.book.is-open {
+		--turn: 1;
+		--open: 1;
+		z-index: 30;
+		transition:
+			--turn 0.6s var(--ease-turn),
+			--open 0.75s var(--ease-swing) 0.45s,
+			--lift 0.45s var(--ease-turn);
+	}
+
+	/* Hover: the book slides out of the row towards the reader, drawn in
+	   front of its neighbours. Only for real pointers, so a tap on a touch
+	   screen does not leave a book stuck out once it has closed. */
+	@media (hover: hover) {
+		.book:not(.is-open):hover {
+			--lift: 1;
+			z-index: 20;
+		}
+	}
+
+	.book:not(.is-open):has(.pick:focus-visible) {
+		--lift: 1;
+		z-index: 20;
+	}
+
+	/* Invisible hit area over the closed book. */
+	.pick {
+		position: absolute;
+		inset: -8px -12px;
+		z-index: 1;
+		padding: 0;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.pick:focus-visible {
+		outline: 2px solid var(--ink);
+		outline-offset: 4px;
+	}
+
+	/* Out of the way once the book is open, so its page can be used. */
+	.book.is-open .pick {
+		visibility: hidden;
+	}
+
+	/* ---- The 3D model ------------------------------------------------------- */
+	/* The model's box is the spine's footprint, centred in the slot; every face
+	   is placed around its centre, which is also the centre of the book. */
+	.model {
+		position: absolute;
+		top: calc(50% - var(--book-h) / 2);
+		left: calc(50% - var(--spine) / 2);
+		/* Only the first page takes clicks. The other faces, and in particular
+		   the transparent hinge a pixel in front of the page, would otherwise
+		   swallow clicks meant for its close button and link. */
+		pointer-events: none;
+		width: var(--spine);
+		height: var(--book-h);
+		transform-style: preserve-3d;
+		transform:
+			/* Recentre the spread once the cover has swung out to the left. */
+			translateX(calc(var(--open) * var(--page) / 2))
+			/* Rises a touch as it is drawn out. */
+			translateY(calc(var(--lift) * -8px))
+			/* Sit a closed book back by half its depth, so its spine (not its
+			   middle) is level with an open spread and the two match in size. */
+			translateZ(calc((1 - var(--turn)) * var(--page) / -2))
+			rotateX(calc(var(--tilt) * (1 - var(--turn))))
+			rotateY(calc(var(--angle) * -1 * (1 - var(--turn)) - 90deg * var(--turn)))
+			/* Lay the book on its side, cover up, for the pile. It stands
+			   back up as it turns to face the reader. */
+			rotateZ(calc(var(--lay) * -90deg * (1 - var(--turn))))
+			/* Slide along the book's own depth, as if drawn off the shelf. */
+			translateZ(calc(var(--lift) * var(--pull)));
+	}
+
+	.face {
+		position: absolute;
+		/* The boards drawn as borders on the page edges count towards a face's
+		   size, so no face is wider than the book it belongs to. */
+		box-sizing: border-box;
+		backface-visibility: hidden;
+	}
+
+	/* Shadow on the floor. It is a plane of the model, lying under the book,
+	   so it has the book's own rectangular footprint and is drawn in the same
+	   perspective. The light comes from the front left: the shadow hugs the
+	   foot of the spine and is thrown out past the front cover, fading as it
+	   goes. Under an open book it runs the width of the spread. */
+	.shadow {
+		--fringe: 5px; /* how far it shows round the foot of the book */
+		--reach: calc(12px + (1 - var(--turn)) * 26px); /* thrown past the cover */
+
+		position: absolute;
+		left: calc(var(--fringe) * -1);
+		top: calc(50% - var(--page) / 2 - var(--fringe));
+		width: calc(var(--spine) + var(--fringe) * 2 + var(--reach));
+		height: calc(var(--page) * (1 + var(--open)) + var(--fringe) * 2);
+		border-radius: 3px;
+		background: linear-gradient(
+			90deg,
+			rgba(20, 36, 68, 0.4) calc(var(--spine) + var(--fringe)),
+			rgba(20, 36, 68, 0)
+		);
+		filter: blur(5px);
+		/* Lighter while the book is drawn out. */
+		opacity: calc(1 - var(--lift) * 0.35);
+		/* Turned about the centre of the book, whatever its own length. */
+		transform-origin: 50% calc(var(--page) / 2 + var(--fringe));
+		transform:
+			/* Stays on the floor as the book rises. */
+			translateY(calc(var(--lift) * 8px))
+			rotateX(90deg)
+			translateZ(calc(var(--book-h) / -2));
+	}
+
+	/* Faces the same size as a cover, turned to either side of the spine. */
+	.side {
+		top: 0;
+		left: calc((var(--spine) - var(--page)) / 2);
+		width: var(--page);
+		height: 100%;
+	}
+
+	/* Spine: bookcloth, shaded so it reads as rounded, crossed by raised
+	   bands with gold rules either side of each, as on a hand-bound book. */
+	.spine {
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 0 18px;
+		border-radius: 4px;
+		background:
+			linear-gradient(
+				90deg,
+				rgba(0, 0, 0, 0.5) 0%,
+				rgba(255, 255, 255, 0.12) 22%,
+				rgba(255, 255, 255, 0) 48%,
+				rgba(0, 0, 0, 0.22) 80%,
+				rgba(0, 0, 0, 0.55) 100%
+			),
+			var(--weave),
+			var(--cloth);
+		color: var(--spine-text);
+		transform: translateZ(calc(var(--page) / 2));
+	}
+
+	/* The raised bands: two near the head, two near the tail, each a ridge of
+	   light and shade between gold rules. */
+	.spine::before,
+	.spine::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 26px;
+		background:
+			linear-gradient(var(--foil), var(--foil)) 0 0 / 100% 1px no-repeat,
+			linear-gradient(rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.3)) 0 3px / 100% 6px no-repeat,
+			linear-gradient(var(--foil), var(--foil)) 0 11px / 100% 1px no-repeat,
+			linear-gradient(var(--foil), var(--foil)) 0 14px / 100% 1px no-repeat,
+			linear-gradient(rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.3)) 0 17px / 100% 6px no-repeat,
+			linear-gradient(var(--foil), var(--foil)) 0 25px / 100% 1px no-repeat;
+	}
+
+	.spine::before {
+		top: 40px;
+	}
+
+	.spine::after {
+		bottom: 36px;
+	}
+
+	.spine-num,
+	.spine-year {
+		position: relative;
+		font-family: var(--tooled);
+		font-size: 0.66rem;
+		font-weight: 400;
+		letter-spacing: 0.12em;
+		line-height: 1;
+	}
+
+	/* The title in gold, between the bands. */
+	.spine-title {
+		position: relative;
+		writing-mode: vertical-rl;
+		font-family: var(--tooled);
+		font-size: 0.92rem;
+		font-weight: 400;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		text-shadow:
+			0 -1px 0 rgba(0, 0, 0, 0.45),
+			0 1px 0 rgba(255, 240, 200, 0.12);
+	}
+
+	/* Top of the book: the page block between the two boards. */
+	.top {
+		left: 0;
+		top: calc(50% - var(--page) / 2);
+		width: 100%;
+		height: var(--page);
+		border-inline: 4px solid var(--cloth);
+		border-radius: 2px;
+		/* The top edge gilded, as fine bindings are, to keep the dust off. */
+		background:
+			linear-gradient(to bottom, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0) 22%),
+			repeating-linear-gradient(90deg, rgba(90, 60, 20, 0.16) 0 1px, transparent 1px 2.5px),
+			linear-gradient(90deg, #b48a3e, #e2c27a 40%, #c49a4c 70%, #a97f36);
+		transform: rotateX(90deg) translateZ(calc(var(--book-h) / 2));
+	}
+
+	/* Bottom of the book. Only seen at the end of the pile on narrow
+	   screens, where the books lie on their sides. */
+	.bottom {
+		left: 0;
+		top: calc(50% - var(--page) / 2);
+		width: 100%;
+		height: var(--page);
+		border-inline: 4px solid var(--cloth);
+		border-radius: 2px;
+		background:
+			linear-gradient(to top, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0) 20%),
+			repeating-linear-gradient(
+				90deg,
+				var(--paper-old) 0 1.5px,
+				#d8c9a6 1.5px 2.5px
+			);
+		transform: rotateX(-90deg) translateZ(calc(var(--book-h) / 2));
+	}
+
+	/* Fore-edge, opposite the spine. */
+	.fore {
+		inset: 0;
+		border-inline: 4px solid var(--cloth);
+		background:
+			linear-gradient(rgba(120, 90, 40, 0.1), rgba(120, 90, 40, 0) 12%, rgba(120, 90, 40, 0) 88%, rgba(120, 90, 40, 0.12)),
+			repeating-linear-gradient(
+				90deg,
+				var(--paper-old) 0 1.5px,
+				#d8c9a6 1.5px 2.5px
+			);
+		transform: rotateY(180deg) translateZ(calc(var(--page) / 2));
+	}
+
+	.back-cover {
+		border-radius: 5px 2px 2px 5px;
+		background:
+			linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+			var(--weave),
+			var(--cloth);
+		transform: rotateY(-90deg) translateZ(calc(var(--spine) / 2));
+	}
+
+	/* ---- First page ---------------------------------------------------------- */
+	/* Just inside the front cover, on the back board's colour so the board
+	   shows round the page once the cover is open. */
+	.leaf {
+		pointer-events: auto;
+		border-radius: 2px 5px 5px 2px;
+		background:
+			linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)),
+			var(--weave),
+			var(--cloth);
+		transform: rotateY(90deg) translateZ(calc(var(--spine) / 2 - 1px));
+	}
+
+	.page {
+		position: absolute;
+		inset: var(--board) var(--board) var(--board) 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 14px;
+		padding: 32px 24px 26px 28px;
+		border-radius: 0 3px 3px 0;
+		/* Shadow in the gutter where the page curves into the binding. */
+		background:
+			linear-gradient(
+				90deg,
+				rgba(70, 50, 20, 0.16),
+				rgba(70, 50, 20, 0.04) 10%,
+				rgba(70, 50, 20, 0) 22%
+			),
+			var(--paper);
+		/* The edges of the pages beneath. */
+		box-shadow:
+			1px 0 0 var(--paper-edge),
+			2px 0 0 var(--paper),
+			3px 0 0 var(--paper-edge),
+			4px 0 0 var(--paper);
+		color: var(--ink);
+	}
+
+	/* The page set as a title page: a small chapter line, the title in
+	   Caslon, and the summary in the body face. */
+	.page-num {
+		font-family: var(--tooled);
+		font-size: 0.7rem;
+		letter-spacing: 0.22em;
+		line-height: 1;
+		text-transform: uppercase;
+		color: #8a6d3b;
+	}
+
+	.page-num::before {
+		content: 'No. ';
+	}
+
+	.page-title {
+		margin: 0;
+		font-family: var(--tooled);
+		font-size: 1.55rem;
+		font-weight: 400;
+		line-height: 1.12;
+		color: var(--ink);
+	}
+
+	.page-desc {
+		margin: 0;
+		font-family: var(--serif);
+		font-size: 0.88rem;
+		line-height: 1.6;
+		color: var(--ink);
+	}
+
+	.page-cta {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: auto;
+		padding: 9px 16px;
+		border: 1px solid var(--ink);
+		border-radius: 2px;
+		font-family: var(--tooled);
+		font-size: 0.66rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		text-decoration: none;
+		color: var(--ink);
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease;
+	}
+
+	.page-cta:hover,
+	.page-cta:focus-visible {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.page-cta:focus-visible,
+	.close:focus-visible {
+		outline: 2px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	.close {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: #615a51;
+		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease;
+	}
+
+	.close:hover {
+		background: rgba(43, 35, 28, 0.08);
+		color: var(--ink);
+	}
+
+	/* ---- Front cover ----------------------------------------------------------- */
+	/* The hinge is the cover's resting place on the book's right-hand side; the
+	   cover inside it swings open around the spine edge. */
+	.hinge {
+		transform: rotateY(90deg) translateZ(calc(var(--spine) / 2));
+		transform-style: preserve-3d;
+		backface-visibility: visible;
+	}
+
+	.cover {
+		position: absolute;
+		inset: 0;
+		transform-origin: left center;
+		transform: rotateY(calc(var(--open) * -180deg));
+		transform-style: preserve-3d;
+	}
+
+	.cover-front,
+	.cover-back {
+		position: absolute;
+		inset: 0;
+		backface-visibility: hidden;
+	}
+
+	/* Bookcloth, with the groove of the hinge down the left, a double gold
+	   rule round the edge, and the title and an ornament tooled in gold in
+	   the middle. */
+	.cover-front {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		padding: 40px 34px 40px 40px;
+		border-radius: 2px 5px 5px 2px;
+		background:
+			linear-gradient(
+				90deg,
+				rgba(0, 0, 0, 0.45) 0%,
+				rgba(255, 255, 255, 0.1) 2.5%,
+				rgba(0, 0, 0, 0.25) 5%,
+				rgba(255, 255, 255, 0.06) 7%,
+				rgba(0, 0, 0, 0) 10%
+			),
+			radial-gradient(120% 80% at 70% 30%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.18)),
+			var(--weave),
+			var(--cloth);
+		color: var(--spine-text);
+		text-align: center;
+	}
+
+	.cover-front::before {
+		content: '';
+		position: absolute;
+		inset: 14px 14px 14px 24px;
+		border: 1px solid var(--foil);
+		outline: 1px solid var(--foil);
+		outline-offset: -5px;
+		border-radius: 1px;
+		opacity: 0.85;
+	}
+
+	/* Shade the cover while it is angled away from the light, lifting as the
+	   book turns to face the reader. */
+	.cover-front::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: rgba(8, 14, 26, 0.3);
+		opacity: calc(1 - var(--turn));
+	}
+
+	/* The number becomes a small fleuron-flanked line under the title. */
+	.cover-num {
+		position: relative;
+		order: 2;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font-family: var(--tooled);
+		font-size: 0.7rem;
+		letter-spacing: 0.2em;
+	}
+
+	.cover-num::before,
+	.cover-num::after {
+		content: '';
+		width: 22px;
+		height: 1px;
+		background: var(--foil);
+	}
+
+	.cover-title {
+		position: relative;
+		order: 1;
+		font-family: var(--tooled);
+		font-size: 1.45rem;
+		font-weight: 400;
+		line-height: 1.2;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		text-shadow:
+			0 -1px 0 rgba(0, 0, 0, 0.5),
+			0 1px 0 rgba(255, 240, 200, 0.12);
+	}
+
+	/* A fleuron above the title. */
+	.cover-title::before {
+		content: '❦';
+		display: block;
+		margin-bottom: 14px;
+		font-size: 1.1rem;
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--foil);
+	}
+
+	/* Inside of the cover: the board, with the endpaper pasted on top. It
+	   becomes the left-hand page once the book is open. */
+	.cover-back {
+		border-radius: 5px 2px 2px 5px;
+		background:
+			linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)),
+			var(--weave),
+			var(--cloth);
+		transform: rotateY(180deg);
+	}
+
+	.endpaper {
+		position: absolute;
+		inset: var(--board) 0 var(--board) var(--board);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 18px;
+		padding: 26px 22px;
+		border-radius: 3px 0 0 3px;
+		background:
+			linear-gradient(
+				270deg,
+				rgba(70, 50, 20, 0.2),
+				rgba(70, 50, 20, 0.05) 10%,
+				rgba(70, 50, 20, 0) 22%
+			),
+			var(--endpaper);
+		box-shadow:
+			-1px 0 0 var(--paper-edge),
+			-2px 0 0 var(--endpaper);
+	}
+
+	/* The cover art again, tipped in as a frontispiece plate. */
+	.plate {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		max-height: 62%;
+		border: 6px solid #fff;
+		border-radius: 2px;
+		background: var(--art, none) center / cover no-repeat, var(--cloth);
+		box-shadow:
+			0 0 0 1px rgba(90, 70, 40, 0.25),
+			0 2px 8px rgba(60, 40, 20, 0.16);
+	}
+
+	.plate.plain {
+		background: var(--cloth);
+	}
+
+	.endpaper-meta {
+		margin: 0;
+		font-family: var(--tooled);
+		font-size: 0.68rem;
+		letter-spacing: 0.08em;
+		line-height: 1.6;
+		text-align: center;
+		color: var(--ink);
+	}
+
+	/* ---- Controls --------------------------------------------------------------- */
+	.controls {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 18px;
+		/* The track's bottom padding is head room for a pulled-out book; draw
+		   the controls back up into it. */
+		margin-top: -40px;
+	}
+
+	.hint {
+		margin: 0;
+		font-family: var(--sans);
+		font-size: 0.78rem;
+		letter-spacing: 0.04em;
+		color: #615a51;
+	}
+
+	.nav {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 1px solid rgba(31, 78, 140, 0.3);
+		border-radius: 999px;
+		background: var(--glass-bg, rgba(255, 255, 255, 0.5));
+		color: var(--ink);
+		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease,
+			opacity 0.18s ease;
+	}
+
+	.nav:hover:not(:disabled) {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.nav:focus-visible {
+		outline: 2px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	.nav:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	/* No arrows when every book already fits. */
+	.bookshelf:not(.is-scrollable) .nav {
+		visibility: hidden;
+	}
+
+	/* ---- Smaller screens --------------------------------------------------------- */
+	/* The books lie on their sides in a stacked pile, spines out, so the
+	   titles read across the full width and the set fits on one screen. */
+	@media (max-width: 640px) {
+		.bookshelf {
+			/* Two pages must fit side by side once a book is open, and a
+			   lying book must fit across the screen. */
+			--page: clamp(150px, calc((100vw - 72px) / 2), 260px);
+			--book-h: min(300px, calc((100vw - 72px) * 0.9));
+			--spine: 50px;
+			--board: 5px;
+			/* Seen from above, each book's cover fills the space over it, so
+			   the gap has to be deeper than the cover to show between books. */
+			--gap: 72px;
+			--lay: 1;
+			--angle: 10deg; /* shows the page edges at the right-hand end */
+			--tilt: -20deg; /* from above, to show the top book's cover */
+			--pull: 40px;
+		}
+
+		.track {
+			padding-inline: 20px;
+		}
+
+		.row {
+			flex-direction: column;
+			align-items: center;
+		}
+
+		/* A lying book is as long as a standing one is tall, and only as
+		   high as its spine is thick. */
+		.book {
+			--closed-w: calc(
+				var(--book-h) * cos(var(--angle)) + var(--page) * sin(var(--angle))
+			);
+			--closed-h: var(--spine);
+			z-index: var(--z);
+			/* An opened book needs room for the spine of the book above,
+			   which hangs a little low when seen from above, and the cover of
+			   the book below. Topped up only where the gap falls short. */
+			margin-block:
+				calc(var(--turn) * max(0px, 40px - var(--gap)))
+				calc(var(--turn) * max(0px, 68px - var(--gap)));
+		}
+
+		/* Nothing above the top book or below the bottom one to clear. */
+		.book:first-child {
+			margin-top: 0;
+		}
+
+		.book:last-child {
+			margin-bottom: 0;
+		}
+
+		.pick {
+			inset: 0 -8px;
+		}
+
+		/* A lying book rests on its back cover, so the shadow lies under that
+		   instead, thrown out past the bottom end of the book. It is gone by
+		   the time the book has stood up to be read. */
+		.shadow {
+			--reach: 14px; /* short enough to fade out before the screen edge */
+
+			left: calc((var(--spine) - var(--page)) / 2 - var(--fringe));
+			top: calc(var(--fringe) * -1);
+			width: calc(var(--page) + var(--fringe) * 2);
+			height: calc(100% + var(--fringe) * 2 + var(--reach));
+			background: linear-gradient(
+				rgba(20, 36, 68, 0.4) calc(var(--book-h) + var(--fringe)),
+				rgba(20, 36, 68, 0)
+			);
+			opacity: calc(1 - var(--turn));
+			transform-origin: center;
+			transform: rotateY(90deg) translateZ(calc(var(--spine) / -2));
+		}
+
+		/* Turned with the book, so the spine's number and year read across
+		   like the title. */
+		.spine-num,
+		.spine-year {
+			writing-mode: vertical-rl;
+		}
+
+		/* Laid out along the spine, the year runs further in than it does
+		   standing up, so the bands sit further in to clear it. */
+		.spine::before {
+			inset: 48px 0 66px;
+		}
+
+		.page {
+			gap: 10px;
+			padding: 26px 14px 18px 16px;
+		}
+
+		.page-title {
+			font-size: 1.25rem;
+		}
+
+		.page-desc {
+			font-size: 0.8rem;
+			line-height: 1.5;
+		}
+
+		.page-cta {
+			padding: 8px 12px;
+			font-size: 0.62rem;
+			letter-spacing: 0.1em;
+		}
+
+		.close {
+			top: 6px;
+			right: 6px;
+		}
+
+		.endpaper {
+			padding: 18px 14px;
+		}
+
+		.cover-front {
+			padding: 18px 16px;
+		}
+
+		.cover-title {
+			font-size: 1.3rem;
+		}
+	}
+
+	/* ---- Reduced motion: states change instantly, no hover pull ------------------- */
+	@media (prefers-reduced-motion: reduce) {
+		.book,
+		.book.is-open {
+			transition: none;
+		}
+
+		.book:not(.is-open):hover,
+		.book:not(.is-open):has(.pick:focus-visible) {
+			--lift: 0;
+		}
+	}
+</style>

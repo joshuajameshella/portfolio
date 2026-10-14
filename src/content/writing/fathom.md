@@ -8,6 +8,7 @@ image: ../../assets/image-06.png
 imageAlt: Cover artwork for the Fathom project
 publishDate: 2023-04-19
 draft: false
+placeholder: true                 # stand-in text: remove once written
 ---
 
 Fathom is a take on financial depth charts that trades density for clarity. The aim was a view that rewards a closer look rather than overwhelming it, pairing slow-moving data with a calm, legible surface.

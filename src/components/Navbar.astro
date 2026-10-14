@@ -1,13 +1,22 @@
 ---
-// Floating frosted-glass navigation pill.
+// Floating navigation pill with a liquid drop-down menu.
+//
+// Closed, the bar is a compact white pill holding the wordmark and a burger. A
+// click turns the burger into a cross and a second pill grows out of the
+// underside of the first, carrying the page links and social icons. The two
+// pills are drawn in a layer behind the content with an SVG "goo" filter, so
+// as the menu emerges they merge like one body of liquid, then part. The
+// content (logo, burger, links) sits in an unfiltered layer on top, so text
+// stays crisp.
+//
 // Self-contained Astro component: scoped styles, CSS custom properties for
-// theming, and vanilla TypeScript for the mobile menu (open and close, scrim,
-// Escape and tap-outside to dismiss, focus trap and return, scroll lock).
+// theming, and vanilla TypeScript for the menu (open and close, Escape and
+// click-outside to dismiss, focus return). The layout and links work without
+// the script running; only the menu toggle needs it.
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
-import shortLogo from '../assets/short-logo.png';
+import longLogo from '../assets/long-logo.png';
 
 interface NavLink {
 	label: string;
@@ -15,7 +24,6 @@ interface NavLink {
 }
 
 interface Props {
-	logoSrc?: ImageMetadata; // default short-logo
 	logoAlt?: string; // default "Josh Hellawell home"
 	links?: NavLink[]; // default Projects, Writing, About
 	github?: string; // GitHub profile URL
@@ -24,7 +32,6 @@ interface Props {
 }
 
 const {
-	logoSrc = shortLogo,
 	logoAlt = 'Josh Hellawell home',
 	links = [
 		{ label: 'Projects', href: '/projects' },
@@ -36,8 +43,26 @@ const {
 	email = 'josh@hellawell.co.uk',
 } = Astro.props;
 
-// Work out which link matches the page currently being viewed so the bar can
-// highlight it. Trailing slashes are stripped so "/projects" and "/projects/"
+// The wordmark artwork ("joshuajameshell") is 1026 x 271 with a wide transparent
+// margin around the lettering. INK is the box the lettering occupies within
+// it, and MARK_HEIGHT is how tall that lettering is drawn in the pill, in
+// pixels. The stylesheet uses them to show only the lettering.
+const ART = { width: 1026, height: 271 };
+const INK = { left: 33, top: 78, right: 990, bottom: 207 };
+const MARK_HEIGHT = 22;
+const markScale = MARK_HEIGHT / (INK.bottom - INK.top);
+const mark = [
+	`--mark-h: ${MARK_HEIGHT}px`,
+	`--art-w: ${ART.width}`,
+	`--art-h: ${ART.height}`,
+	`--ink-x: ${INK.left}`,
+	`--ink-y: ${INK.top}`,
+	`--ink-w: ${INK.right - INK.left}`,
+	`--ink-h: ${INK.bottom - INK.top}`,
+].join('; ');
+
+// Work out which link matches the page currently being viewed so the menu can
+// mark it. Trailing slashes are stripped so "/projects" and "/projects/"
 // match. In-page anchor links (href starting with "#") are never marked active.
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
 
@@ -53,164 +78,120 @@ function isActive(href: string): boolean {
 <a class="skip-link" href="#main-content">Skip to content</a>
 
 {/*
-  Liquid Glass refraction filter.
-  feTurbulence (fractalNoise) plus feDisplacementMap creates a subtle lensing pass.
-  This is applied via backdrop-filter: url(#liquid-glass) and is best in Chromium.
-  Where the url() backdrop-filter is unsupported the layer degrades to the plain
-  blurred, saturated backdrop with no visual breakage.
+  Goo filter. A blur smears the two pill shapes into each other, then the
+  colour matrix snaps the alpha channel back to hard edges, so where the
+  shapes overlap or nearly touch they read as one blob with a smooth neck.
 */}
-<svg class="glass-filter-defs" aria-hidden="true" width="0" height="0">
-	<filter id="liquid-glass" x="0%" y="0%" width="100%" height="100%">
-		<feTurbulence
-			type="fractalNoise"
-			baseFrequency="0.008"
-			numOctaves="2"
-			seed="7"
-			result="noise"
+<svg class="goo-defs" aria-hidden="true" width="0" height="0">
+	<filter id="nav-goo" x="-20%" y="-20%" width="140%" height="160%" color-interpolation-filters="sRGB">
+		<feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+		<feColorMatrix
+			in="blur"
+			mode="matrix"
+			values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"
+			result="goo"
 		/>
-		<feDisplacementMap
-			in="SourceGraphic"
-			in2="noise"
-			scale="40"
-			xChannelSelector="R"
-			yChannelSelector="G"
-		/>
+		<feComposite in="SourceGraphic" in2="goo" operator="atop" />
 	</filter>
 </svg>
 
 <header class="navbar" data-navbar>
-	<div class="glass">
-		{/* Left group: logo, divider, primary links. */}
-		<div class="left">
-			<a class="brand" href="/" aria-label={logoAlt}>
-				{/* Scaled to fit the existing pill height; width follows automatically. */}
-				<Image class="brand-logo" src={logoSrc} alt={logoAlt} loading="eager" />
-			</a>
-
-			<span class="divider" aria-hidden="true"></span>
-
-			<nav class="links" aria-label="Primary">
-				{links.map((link) => (
-					<a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
-				))}
-			</nav>
+	{/* The liquid: two white shapes behind the content, sized by the script
+	    to match the pill and the menu exactly. */}
+	<div class="goo-shadow" aria-hidden="true">
+		<div class="goo">
+			<span class="goo-pill"></span>
+			<span class="goo-drop"></span>
 		</div>
+	</div>
 
-		<span class="divider" aria-hidden="true"></span>
+	<div class="pill" data-pill>
+		<a class="brand" href="/" aria-label={logoAlt}>
+			<span class="brand-mark" style={mark}>
+				<Image
+					class="brand-logo"
+					src={longLogo}
+					alt={logoAlt}
+					width={Math.round(ART.width * markScale)}
+					densities={[1, 2, 3]}
+					loading="eager"
+				/>
+			</span>
+		</a>
 
-		{/* Right group: icon-only social links. */}
-		<nav class="right" aria-label="Social">
-			<a class="icon-link" href={github} aria-label="GitHub" target="_blank" rel="noopener noreferrer">
-				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-					<path d="M9 18c-4.51 2-5-2-7-2" />
-				</svg>
-			</a>
-			<a class="icon-link" href={linkedin} aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
-				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-					<rect x="2" y="9" width="4" height="12" />
-					<circle cx="4" cy="4" r="2" />
-				</svg>
-			</a>
-			<a class="icon-link" href={`mailto:${email}`} aria-label="Email">
-				<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-					<rect x="2" y="4" width="20" height="16" rx="2" />
-					<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-				</svg>
-			</a>
-
-			{/* Mobile menu trigger. Hidden above the breakpoint. */}
-			<button
-				class="hamburger"
-				type="button"
-				data-menu-toggle
-				aria-label="Open menu"
-				aria-expanded="false"
-				aria-controls="navbar-mobile"
-			>
-				<span aria-hidden="true"></span>
-				<span aria-hidden="true"></span>
-				<span aria-hidden="true"></span>
-			</button>
-		</nav>
+		<button
+			class="burger"
+			type="button"
+			data-menu-toggle
+			aria-label="Open menu"
+			aria-expanded="false"
+			aria-controls="navbar-menu"
+		>
+			<span aria-hidden="true"></span>
+			<span aria-hidden="true"></span>
+		</button>
 	</div>
 
 	{/*
-	  Mobile menu panel. Sits directly beneath the pill at the same width so the
-	  two read as one object (Gestalt: common region and alignment). Primary
-	  links are full-width rows with a generous hit area; social links sit
-	  beneath a hairline as labelled secondary actions.
+	  The menu. Page links in one row, social icons in a second. On wide
+	  screens the rows sit side by side with a hairline between them; on
+	  phones they stack. Inert while closed so nothing inside can take focus.
 	*/}
-	<div class="mobile glass" id="navbar-mobile" data-mobile-sheet hidden>
-		<nav class="mobile-links" aria-label="Primary mobile">
+	<nav class="drop" id="navbar-menu" aria-label="Primary" data-menu inert>
+		<div class="row links">
 			{links.map((link) => (
 				<a href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>
-					<span class="mobile-dot" aria-hidden="true"></span>
 					{link.label}
 				</a>
 			))}
-		</nav>
-		<nav class="mobile-social" aria-label="Social">
-			<a class="mobile-chip" href={github} target="_blank" rel="noopener noreferrer">
+		</div>
+		<span class="divider" aria-hidden="true"></span>
+		<div class="row social">
+			<a class="icon" href={github} aria-label="GitHub" target="_blank" rel="noopener noreferrer">
 				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
 					<path d="M9 18c-4.51 2-5-2-7-2" />
 				</svg>
-				<span>GitHub</span>
 			</a>
-			<a class="mobile-chip" href={linkedin} target="_blank" rel="noopener noreferrer">
+			<a class="icon" href={linkedin} aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
 				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
 					<rect x="2" y="9" width="4" height="12" />
 					<circle cx="4" cy="4" r="2" />
 				</svg>
-				<span>LinkedIn</span>
 			</a>
-			<a class="mobile-chip" href={`mailto:${email}`}>
+			<a class="icon" href={`mailto:${email}`} aria-label="Email">
 				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<rect x="2" y="4" width="20" height="16" rx="2" />
 					<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
 				</svg>
-				<span>Email</span>
 			</a>
-		</nav>
-	</div>
+		</div>
+	</nav>
 </header>
 
 {/*
-  Scrim behind the open mobile menu. Dims and softens the page so the menu is
-  the only thing in focus, and gives a tap-anywhere-to-dismiss target. Lives
-  outside the header because the header's transform would otherwise become the
-  containing block for a fixed-position child.
-*/}
-<div class="scrim" data-menu-scrim hidden></div>
-
-{/*
   No flash of incorrect theme.
-  This snippet ideally lives in the base layout <head>, before the body renders,
-  so the class is set before first paint. It is included here (is:inline) so the
-  component works standalone; if you adopt a base layout, move it into the head.
+  Light mode is forced site-wide: never apply the dark palette, whatever the
+  OS appearance or any previously stored preference. Strip a stale .dark
+  class in case one was set before this was enforced.
 */}
 <script is:inline>
 	(function () {
-		// Light mode is forced site-wide: never apply the dark palette, whatever
-		// the OS appearance or any previously stored preference. Strip a stale
-		// .dark class in case one was set before this was enforced.
 		document.documentElement.classList.remove('dark');
 	})();
 </script>
 
 <style>
 	/* ----------------------------------------------------------------------
-	   Theme tokens. The light theme is the default; .dark on <html> swaps them.
+	   Theme tokens. Shared with other components (Card reads --glass-*), so
+	   they stay global. The light theme is the default; .dark on <html> swaps
+	   them, though the inline script above keeps the site in light mode.
 	   ---------------------------------------------------------------------- */
 	:global(html) {
 		--glass-bg: rgba(255, 255, 255, 0.5);
-		/* The mobile panel floats over page content, so it needs a denser fill
-		   than the bar to stay legible (see .mobile). */
-		--glass-bg-panel: rgba(250, 249, 245, 0.88);
-		--glass-bg-solid: #faf9f5;
+		--glass-bg-panel: rgba(255, 255, 255, 0.92);
+		--glass-bg-solid: #ffffff;
 		--glass-edge: rgba(255, 255, 255, 0.6);
 		--glass-edge-soft: rgba(255, 255, 255, 0.05);
 		--text: #1f1b16;
@@ -219,12 +200,8 @@ function isActive(href: string): boolean {
 		--divider: rgba(31, 27, 22, 0.12);
 		--accent: #d98a2b;
 		--accent-strong: #b26a1a;
-		--cta-bg: #ffffff;
-		--cta-text: #1f1b16;
-		--toggle-track: rgba(31, 27, 22, 0.06);
-		--toggle-active: rgba(255, 255, 255, 0.9);
-		--scrim: rgba(31, 27, 22, 0.22);
 		--focus-ring: #b26a1a;
+		--nav-shadow: 0 10px 30px rgba(31, 42, 82, 0.12);
 	}
 
 	:global(html.dark) {
@@ -237,165 +214,251 @@ function isActive(href: string): boolean {
 		--text-muted: rgba(244, 244, 246, 0.66);
 		--text-hover-bg: rgba(255, 255, 255, 0.08);
 		--divider: rgba(255, 255, 255, 0.16);
-		--cta-bg: #f4f4f6;
-		--cta-text: #14141a;
-		--toggle-track: rgba(255, 255, 255, 0.08);
-		--toggle-active: rgba(255, 255, 255, 0.16);
-		--scrim: rgba(0, 0, 0, 0.45);
-		--focus-ring: #d98a2b;
+		--focus-ring: #e0a24a;
+		--nav-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 	}
 
-	.glass-filter-defs {
+	.goo-defs {
 		position: absolute;
 		width: 0;
 		height: 0;
 		overflow: hidden;
 	}
 
-	/* ----------------------------------------------------------------------
-	   Skip link. Sits above the viewport until it receives keyboard focus,
-	   then drops into view as the first stop in the tab order.
-	   ---------------------------------------------------------------------- */
+	/* ---- Skip link ---------------------------------------------------------- */
 	.skip-link {
 		position: fixed;
-		top: -100px;
-		left: 16px;
+		top: 12px;
+		left: 12px;
 		z-index: 1001;
-		padding: 10px 16px;
-		border-radius: 999px;
+		padding: 10px 14px;
+		border-radius: 10px;
 		background: var(--glass-bg-solid);
 		color: var(--text);
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-		font-size: 0.92rem;
+		font-size: 0.9rem;
 		font-weight: 500;
 		text-decoration: none;
-		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-		transition: top 0.18s ease;
+		box-shadow: var(--nav-shadow);
+		transform: translateY(-200%);
 	}
 
 	.skip-link:focus-visible {
-		top: 16px;
+		transform: none;
 		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.skip-link {
-			transition: none;
-		}
-	}
-
-	/* ----------------------------------------------------------------------
-	   Floating capsule layout.
-	   ---------------------------------------------------------------------- */
+	/* ---- Geometry ------------------------------------------------------------
+	   Shared by the liquid layer and the content layer, so the two line up.
+	   --pill-w, --drop-w and --drop-h are measured by the script; the
+	   fallbacks are close enough that nothing jumps before it runs.
+	   ------------------------------------------------------------------------ */
 	.navbar {
+		--top: 30px; /* distance from the top of the viewport */
+		--pill-h: 51px;
+		--pill-r: 12px;
+		--pill-w: 262px;
+		--drop-gap: 15px; /* space between the pill and the menu */
+		--drop-h: 50px;
+		--drop-w: 380px;
+		--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+		--spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
 		position: fixed;
-		top: 24px;
+		top: var(--top);
 		left: 50%;
-		transform: translateX(-50%);
-		/* Shrink-wrap the content so the pill is only as wide as it needs to be,
-		   capped so it never overflows the viewport on small screens. */
-		width: fit-content;
-		max-width: calc(100% - 32px);
 		z-index: 1000;
-		color: var(--text);
+		transform: translateX(-50%);
+		/* Wide enough for the menu, so it can be centred under the pill. */
+		width: max(var(--pill-w), var(--drop-w));
+		height: var(--pill-h);
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 	}
 
-	.glass {
-		position: relative;
+	/* ---- The liquid ---------------------------------------------------------- */
+	/* Shadow is applied outside the goo filter, so the merged silhouette casts
+	   one shadow rather than each shape casting its own. */
+	.goo-shadow {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		filter: drop-shadow(var(--nav-shadow));
+	}
+
+	.goo {
+		position: absolute;
+		inset: 0;
+		filter: url(#nav-goo);
+	}
+
+	.goo-pill,
+	.goo-drop {
+		position: absolute;
+		left: 50%;
+		display: block;
+		background: var(--glass-bg-solid);
+		border-radius: var(--pill-r);
+	}
+
+	.goo-pill {
+		top: 0;
+		width: var(--pill-w);
+		height: var(--pill-h);
+		transform: translateX(-50%);
+	}
+
+	/* The menu shape. Closed, it is tucked up inside the pill as a narrow
+	   stub, so the goo blur has something to bulge from; open, it has
+	   dropped into place at full size. The overshoot in --spring gives the
+	   landing a little bounce. */
+	.goo-drop {
+		top: calc(var(--pill-h) + var(--drop-gap));
+		width: var(--drop-w);
+		height: var(--drop-h);
+		transform-origin: 50% 0;
+		transform: translate(-50%, calc(-1 * (var(--drop-gap) + var(--pill-h) * 0.6)))
+			scale(0.3, 0.12);
+		transition: transform 0.32s cubic-bezier(0.4, 0, 0.8, 0.2);
+	}
+
+	.navbar[data-open] .goo-drop {
+		transform: translate(-50%, 0) scale(1, 1);
+		transition: transform 0.55s var(--spring);
+	}
+
+	/* ---- The pill content ------------------------------------------------------ */
+	.pill {
+		position: absolute;
+		top: 0;
+		left: 50%;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 18px;
-		padding: 10px 14px 10px 18px;
-		border-radius: 999px;
-		isolation: isolate;
-
-		/* Liquid Glass, layer 1: translucent fill over a blurred, saturated backdrop.
-		   The url(#liquid-glass) refraction pass is layered first and degrades to the
-		   plain blur where unsupported. */
-		background: var(--glass-bg);
-		/* Safari ignores url() backdrop-filters and would drop the whole
-		   declaration, so give the prefixed property a url()-free fallback that
-		   still frosts. Chromium keeps the full refraction pass below. */
-		-webkit-backdrop-filter: blur(20px) saturate(180%);
-		backdrop-filter: url(#liquid-glass) blur(20px) saturate(180%);
-
-		/* Liquid Glass, layer 3: combined depth shadows.
-		   outer soft drop, inset top highlight, inset bottom shadow. */
-		box-shadow:
-			0 8px 32px rgba(0, 0, 0, 0.12),
-			inset 0 1px 1px rgba(255, 255, 255, 0.45),
-			inset 0 -1px 1px rgba(0, 0, 0, 0.08);
+		gap: 44px;
+		height: var(--pill-h);
+		padding: 0 16px;
+		transform: translateX(-50%);
 	}
 
-	/* Liquid Glass, layer 2: specular edge highlight.
-	   A 1px gradient ring masked to the border via padding-box plus mask-composite.
-	   Brighter at the top-left rim, fading around the capsule. */
-	.glass::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		padding: 1px;
-		background: linear-gradient(
-			135deg,
-			var(--glass-edge) 0%,
-			var(--glass-edge-soft) 38%,
-			transparent 60%,
-			var(--glass-edge-soft) 82%,
-			var(--glass-edge) 100%
-		);
-		-webkit-mask:
-			linear-gradient(#000 0 0) content-box,
-			linear-gradient(#000 0 0);
-		mask:
-			linear-gradient(#000 0 0) content-box,
-			linear-gradient(#000 0 0);
-		-webkit-mask-composite: xor;
-		mask-composite: exclude;
-		pointer-events: none;
-		z-index: 1;
-	}
-
-	.left,
-	.right {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		position: relative;
-		z-index: 2;
-	}
-
-	/* Brand */
 	.brand {
 		display: inline-flex;
 		align-items: center;
-		text-decoration: none;
-		color: var(--text);
-		border-radius: 12px;
+		border-radius: 8px;
 	}
 
-	/* Logo image. Fixed height keeps the pill height unchanged; width scales to keep
-	   the aspect ratio. block removes inline-image baseline gap. */
-	.brand-logo {
+	/* The wordmark. The artwork has a wide transparent margin, so it sits in
+	   a window that shows only the lettering. --k converts artwork pixels to
+	   screen pixels. */
+	.brand-mark {
+		--k: calc(var(--mark-h) / var(--ink-h));
+
+		position: relative;
 		display: block;
-		height: 34px;
-		width: auto;
+		width: calc(var(--ink-w) * var(--k));
+		height: var(--mark-h);
+		overflow: hidden;
 	}
 
-	.divider {
-		width: 1px;
-		align-self: stretch;
-		margin: 6px 4px;
-		background: var(--divider);
+	.brand-logo {
+		position: absolute;
+		top: calc(var(--ink-y) * var(--k) * -1);
+		left: calc(var(--ink-x) * var(--k) * -1);
+		display: block;
+		width: calc(var(--art-w) * var(--k));
+		max-width: none;
+		height: calc(var(--art-h) * var(--k));
 	}
 
-	/* Primary links */
-	.links {
+	.brand:focus-visible,
+	.burger:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 4px;
+	}
+
+	/* Burger: two rounded lines that fold into a cross. The hit area is a
+	   30px square around the 16px glyph. */
+	.burger {
+		position: relative;
+		width: 30px;
+		height: 30px;
+		margin-right: -7px;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.burger span {
+		position: absolute;
+		left: 7px;
+		width: 16px;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--text);
+		transition:
+			transform 0.3s var(--ease-out),
+			top 0.3s var(--ease-out);
+	}
+
+	.burger span:nth-child(1) {
+		top: 10px;
+	}
+
+	.burger span:nth-child(2) {
+		top: 18px;
+	}
+
+	.burger[aria-expanded='true'] span {
+		top: 14px;
+	}
+
+	.burger[aria-expanded='true'] span:nth-child(1) {
+		transform: rotate(45deg);
+	}
+
+	.burger[aria-expanded='true'] span:nth-child(2) {
+		transform: rotate(-45deg);
+	}
+
+	/* ---- The menu content -------------------------------------------------------- */
+	.drop {
+		position: absolute;
+		top: calc(var(--pill-h) + var(--drop-gap));
+		left: 50%;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		/* Sized by its content. The liquid shape behind it copies the measured
+		   size, so this must never read --drop-h back or it would grow. */
+		width: max-content;
+		padding: 4px;
+		transform: translate(-50%, -10px);
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity 0.18s ease,
+			transform 0.18s ease,
+			visibility 0s 0.18s;
+	}
+
+	/* The content follows the liquid in a beat later, once the shape has
+	   mostly arrived, so the links never float outside the white. */
+	.navbar[data-open] .drop {
+		transform: translate(-50%, 0);
+		opacity: 1;
+		visibility: visible;
+		transition:
+			opacity 0.3s ease 0.16s,
+			transform 0.45s var(--ease-out) 0.16s,
+			visibility 0s;
+	}
+
+	.row {
 		display: flex;
 		align-items: center;
 		gap: 4px;
@@ -404,474 +467,186 @@ function isActive(href: string): boolean {
 	.links a {
 		display: inline-flex;
 		align-items: center;
-		padding: 8px 12px;
-		border-radius: 999px;
-		text-decoration: none;
-		font-size: 0.92rem;
+		justify-content: center;
+		height: 42px;
+		padding: 0 18px;
+		border-radius: 9px;
+		font-size: 1rem;
 		font-weight: 500;
-		color: var(--text-muted);
-		transition:
-			color 0.18s ease,
-			background-color 0.18s ease;
+		letter-spacing: -0.005em;
+		color: var(--text);
+		text-decoration: none;
+		white-space: nowrap;
+		transition: background-color 0.18s ease;
 	}
 
 	.links a:hover {
-		color: var(--text);
 		background: var(--text-hover-bg);
 	}
 
-	/* Active page: a persistent filled pill so the current section stands out
-	   from the muted, unselected links. */
 	.links a[aria-current='page'] {
-		color: var(--text);
 		background: var(--text-hover-bg);
-		font-weight: 600;
 	}
 
-	/* Icon-only social links: GitHub, LinkedIn, Email. */
-	.icon-link {
+	.divider {
+		width: 1px;
+		height: 22px;
+		margin: 0 6px;
+		background: var(--divider);
+	}
+
+	.icon {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 38px;
-		height: 38px;
-		border-radius: 999px;
-		text-decoration: none;
+		width: 42px;
+		height: 42px;
+		border-radius: 9px;
 		color: var(--text-muted);
 		transition:
-			color 0.18s ease,
-			background-color 0.18s ease;
+			background-color 0.18s ease,
+			color 0.18s ease;
 	}
 
-	.icon-link:hover {
+	.icon:hover {
+		background: var(--text-hover-bg);
 		color: var(--text);
-		background: var(--text-hover-bg);
 	}
 
-	/* Hamburger: hidden until the mobile breakpoint. A 44px circle so the
-	   target meets the recommended minimum touch size and echoes the pill. */
-	.hamburger {
-		display: none;
-		flex-direction: column;
-		justify-content: center;
-		gap: 5px;
-		width: 44px;
-		height: 44px;
-		padding: 0 12px;
-		border: 0;
-		border-radius: 999px;
-		background: var(--toggle-track);
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
-		transition: background-color 0.18s ease;
-	}
-
-	.hamburger:hover,
-	.hamburger[aria-expanded='true'] {
-		background: var(--text-hover-bg);
-	}
-
-	.hamburger span {
-		display: block;
-		height: 2px;
-		width: 100%;
-		border-radius: 2px;
-		background: var(--text);
-		transition:
-			transform 0.22s ease,
-			opacity 0.22s ease;
-	}
-
-	.hamburger[aria-expanded='true'] span:nth-child(1) {
-		transform: translateY(7px) rotate(45deg);
-	}
-	.hamburger[aria-expanded='true'] span:nth-child(2) {
-		opacity: 0;
-	}
-	.hamburger[aria-expanded='true'] span:nth-child(3) {
-		transform: translateY(-7px) rotate(-45deg);
-	}
-
-	/* ----------------------------------------------------------------------
-	   Mobile menu panel.
-	   Full pill width, directly beneath the bar, denser glass than the bar so
-	   it stays legible over cards and imagery. Capped to the viewport and
-	   scrollable inside so it never runs off screen on short phones.
-	   ---------------------------------------------------------------------- */
-	.mobile {
-		display: none;
-		box-sizing: border-box;
-		width: 100%;
-		margin-top: 8px;
-		padding: 8px;
-		border-radius: 24px;
-		/* Reset the bar's row layout inherited from .glass. */
-		flex-direction: column;
-		align-items: stretch;
-		justify-content: flex-start;
-		gap: 0;
-		background: var(--glass-bg-panel);
-		max-height: calc(100dvh - 24px - 64px - 8px - 16px);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		transform-origin: top center;
-	}
-
-	/* Primary links: full-width rows, left-aligned, minimum 48px tall. */
-	.mobile-links {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	.mobile-links a {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 48px;
-		padding: 0 16px;
-		border-radius: 16px;
-		text-decoration: none;
-		font-size: 1.05rem;
-		font-weight: 500;
-		color: var(--text);
-		-webkit-tap-highlight-color: transparent;
-		transition: background-color 0.18s ease;
-	}
-
-	.mobile-links a:hover,
-	.mobile-links a:active {
-		background: var(--text-hover-bg);
-	}
-
-	/* Current page: an amber dot marks the section you are already in, the
-	   site's single accent doing the one job it has here. */
-	.mobile-dot {
-		flex: none;
-		width: 6px;
-		height: 6px;
-		border-radius: 999px;
-		background: var(--accent);
-		opacity: 0;
-		transform: scale(0.5);
-		transition:
-			opacity 0.18s ease,
-			transform 0.18s ease;
-	}
-
-	.mobile-links a[aria-current='page'] {
-		font-weight: 600;
-	}
-
-	.mobile-links a[aria-current='page'] .mobile-dot {
-		opacity: 1;
-		transform: scale(1);
-	}
-
-	/* Social links: labelled chips in a single row beneath a hairline, so
-	   they read as secondary and no icon needs decoding. */
-	.mobile-social {
-		display: flex;
-		gap: 4px;
-		margin-top: 8px;
-		padding-top: 8px;
-		border-top: 1px solid var(--divider);
-	}
-
-	.mobile-chip {
-		flex: 1 1 0;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		min-height: 44px;
-		padding: 0 10px;
-		border-radius: 14px;
-		text-decoration: none;
-		font-size: 0.88rem;
-		font-weight: 500;
-		color: var(--text-muted);
-		-webkit-tap-highlight-color: transparent;
-		transition:
-			color 0.18s ease,
-			background-color 0.18s ease;
-	}
-
-	.mobile-chip:hover,
-	.mobile-chip:active {
-		color: var(--text);
-		background: var(--text-hover-bg);
-	}
-
-	/* Scrim: fixed, full viewport, beneath the header. */
-	.scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 999;
-		background: var(--scrim);
-		-webkit-backdrop-filter: blur(6px);
-		backdrop-filter: blur(6px);
-	}
-
-	.scrim[hidden] {
-		display: none;
-	}
-
-	/* Open and close animation for the panel and scrim. Ease-out on entry,
-	   ease-in on exit, and the exit is shorter so dismissal feels immediate. */
-	.mobile[data-open] {
-		display: flex;
-		animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-	}
-
-	.mobile[data-closing] {
-		display: flex;
-		animation: sheet-out 0.16s ease-in both;
-	}
-
-	.scrim[data-open] {
-		animation: scrim-in 0.22s ease-out both;
-	}
-
-	.scrim[data-closing] {
-		animation: scrim-out 0.16s ease-in both;
-	}
-
-	@keyframes sheet-in {
-		from {
-			opacity: 0;
-			transform: translateY(-6px) scale(0.98);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0) scale(1);
-		}
-	}
-
-	@keyframes sheet-out {
-		from {
-			opacity: 1;
-			transform: translateY(0) scale(1);
-		}
-		to {
-			opacity: 0;
-			transform: translateY(-6px) scale(0.98);
-		}
-	}
-
-	@keyframes scrim-in {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-
-	@keyframes scrim-out {
-		from {
-			opacity: 1;
-		}
-		to {
-			opacity: 0;
-		}
-	}
-
-	/* ----------------------------------------------------------------------
-	   Focus visibility for keyboard users.
-	   ---------------------------------------------------------------------- */
-	.brand:focus-visible,
-	.links a:focus-visible,
-	.icon-link:focus-visible,
-	.hamburger:focus-visible,
-	.mobile a:focus-visible {
+	.drop a:focus-visible {
 		outline: 2px solid var(--focus-ring);
-		outline-offset: 2px;
-	}
-
-	/* Inside the panel the outline sits within the row, so it is never
-	   clipped by the panel's overflow. */
-	.mobile a:focus-visible {
 		outline-offset: -2px;
 	}
 
-	/* ----------------------------------------------------------------------
-	   Mobile breakpoint: the bar becomes a full-width pill (viewport minus a
-	   16px gutter each side) with the logo on the left and the hamburger on
-	   the right. The links and social icons move into the panel beneath it.
-	   ---------------------------------------------------------------------- */
-	@media (max-width: 768px) {
+	/* ---- Phones ------------------------------------------------------------------- */
+	@media (max-width: 640px) {
 		.navbar {
-			top: 16px;
-			width: calc(100% - 32px);
+			--top: 16px;
+			--drop-w: 290px;
+			--drop-h: 110px;
 		}
-		.glass {
-			padding: 8px 8px 8px 16px;
+
+		.drop {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
 		}
-		.links,
-		.divider,
-		.right .icon-link {
-			display: none;
+
+		.links {
+			justify-content: center;
 		}
-		.hamburger {
-			display: flex;
+
+		.links a {
+			padding: 0 14px;
+		}
+
+		.divider {
+			width: auto;
+			height: 1px;
+			margin: 2px 10px;
+		}
+
+		.social {
+			justify-content: center;
 		}
 	}
 
-	/* ----------------------------------------------------------------------
-	   Reduced motion: disable non-essential transitions and animations,
-	   including the refraction's perceived movement.
-	   ---------------------------------------------------------------------- */
+	/* ---- Reduced motion: states change instantly ----------------------------------- */
 	@media (prefers-reduced-motion: reduce) {
-		.links a,
-		.icon-link,
-		.hamburger,
-		.hamburger span,
-		.mobile-links a,
-		.mobile-dot,
-		.mobile-chip {
+		.goo-drop,
+		.navbar[data-open] .goo-drop,
+		.drop,
+		.navbar[data-open] .drop,
+		.burger span {
 			transition: none;
 		}
-		.mobile[data-open],
-		.mobile[data-closing],
-		.scrim[data-open],
-		.scrim[data-closing] {
-			animation: none;
+
+		.skip-link {
+			transition: none;
 		}
 	}
 </style>
 
 <script>
-	// Vanilla TypeScript: mobile menu only.
+	// Vanilla TypeScript: the menu toggle.
 	// Progressive enhancement, the layout and links work without this running.
-	//
-	// The open menu behaves like a small modal: the page behind is dimmed and
-	// locked, Escape or a tap on the scrim closes it, keyboard focus stays
-	// inside it and returns to the toggle on close.
-
 	const header = document.querySelector<HTMLElement>('[data-navbar]');
-	const menuToggle =
-		document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
-	const sheet = document.querySelector<HTMLElement>('[data-mobile-sheet]');
-	const scrim = document.querySelector<HTMLElement>('[data-menu-scrim]');
+	const pill = document.querySelector<HTMLElement>('[data-pill]');
+	const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+	const menu = document.querySelector<HTMLElement>('[data-menu]');
 
-	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	if (header && pill && toggle && menu) {
+		// The liquid shapes are separate elements from the content, so they are
+		// sized from the content: measure the pill and the menu and hand the
+		// numbers to the CSS. The menu is measured while hidden, which is fine
+		// because visibility: hidden keeps its layout.
+		const measure = () => {
+			header.style.setProperty('--pill-w', `${Math.round(pill.offsetWidth)}px`);
+			header.style.setProperty('--drop-w', `${Math.round(menu.offsetWidth)}px`);
+			header.style.setProperty('--drop-h', `${Math.round(menu.offsetHeight)}px`);
+		};
 
-	function isOpen(): boolean {
-		return menuToggle?.getAttribute('aria-expanded') === 'true';
-	}
+		const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
 
-	// Focusable elements while the menu is open: the toggle plus the panel links.
-	function focusables(): HTMLElement[] {
-		if (!sheet || !menuToggle) return [];
-		return [
-			menuToggle,
-			...Array.from(sheet.querySelectorAll<HTMLElement>('a[href]')),
-		];
-	}
+		const open = () => {
+			measure();
+			header.setAttribute('data-open', '');
+			toggle.setAttribute('aria-expanded', 'true');
+			toggle.setAttribute('aria-label', 'Close menu');
+			menu.inert = false;
+			document.addEventListener('keydown', onKeydown);
+			document.addEventListener('click', onDocumentClick);
+		};
 
-	// Show an element, then let its enter animation run.
-	function show(el: HTMLElement): void {
-		el.hidden = false;
-		el.removeAttribute('data-closing');
-		el.setAttribute('data-open', '');
-	}
+		const close = ({ returnFocus = false } = {}) => {
+			header.removeAttribute('data-open');
+			toggle.setAttribute('aria-expanded', 'false');
+			toggle.setAttribute('aria-label', 'Open menu');
+			menu.inert = true;
+			document.removeEventListener('keydown', onKeydown);
+			document.removeEventListener('click', onDocumentClick);
+			if (returnFocus) toggle.focus();
+		};
 
-	// Run an element's exit animation, then hide it. With reduced motion the
-	// element is hidden at once.
-	function hide(el: HTMLElement): void {
-		el.removeAttribute('data-open');
-		if (reducedMotion.matches) {
-			el.hidden = true;
-			return;
-		}
-		el.setAttribute('data-closing', '');
-		el.addEventListener(
-			'animationend',
-			() => {
-				el.removeAttribute('data-closing');
-				// Only hide if the menu was not reopened mid-animation.
-				if (!isOpen()) el.hidden = true;
-			},
-			{ once: true }
-		);
-	}
-
-	function openSheet(): void {
-		if (!sheet || !menuToggle || !scrim) return;
-		show(sheet);
-		show(scrim);
-		menuToggle.setAttribute('aria-expanded', 'true');
-		menuToggle.setAttribute('aria-label', 'Close menu');
-		document.documentElement.style.overflow = 'hidden';
-		document.addEventListener('keydown', onKeydown);
-	}
-
-	function closeSheet(options: { returnFocus?: boolean } = {}): void {
-		if (!sheet || !menuToggle || !scrim) return;
-		menuToggle.setAttribute('aria-expanded', 'false');
-		menuToggle.setAttribute('aria-label', 'Open menu');
-		document.documentElement.style.overflow = '';
-		document.removeEventListener('keydown', onKeydown);
-		hide(sheet);
-		hide(scrim);
-		if (options.returnFocus) menuToggle.focus();
-	}
-
-	function onKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeSheet({ returnFocus: true });
-			return;
+		function onKeydown(event: KeyboardEvent): void {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				close({ returnFocus: true });
+			}
 		}
 
-		// Trap Tab inside the toggle and panel while open.
-		if (event.key !== 'Tab') return;
-		const items = focusables();
-		if (items.length === 0) return;
-		const first = items[0];
-		const last = items[items.length - 1];
-		const active = document.activeElement as HTMLElement | null;
-		const inside = active !== null && header?.contains(active);
-
-		if (event.shiftKey && (active === first || !inside)) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && (active === last || !inside)) {
-			event.preventDefault();
-			first.focus();
+		// A click anywhere off the bar puts the menu away.
+		function onDocumentClick(event: MouseEvent): void {
+			if (!header!.contains(event.target as Node)) close();
 		}
+
+		toggle.addEventListener('click', () => (isOpen() ? close() : open()));
+
+		// Choosing a link closes the menu. Same-page anchors stay put, so the
+		// menu would otherwise be left open over them.
+		menu.querySelectorAll('a').forEach((link) => {
+			link.addEventListener('click', () => close());
+		});
+
+		// Keep the shapes matched to the content through font loads and resizes.
+		measure();
+		window.addEventListener('resize', measure);
+		if (document.fonts) document.fonts.ready.then(measure);
+		const img = pill.querySelector('img');
+		if (img && !img.complete) img.addEventListener('load', measure, { once: true });
+
+		// If the page is restored from the back-forward cache with the menu
+		// open, start from a closed state.
+		window.addEventListener('pageshow', (event) => {
+			if (event.persisted && isOpen()) close();
+		});
 	}
-
-	menuToggle?.addEventListener('click', () => {
-		if (isOpen()) closeSheet();
-		else openSheet();
-	});
-
-	// Tap outside the panel (on the scrim) to dismiss.
-	scrim?.addEventListener('click', () => closeSheet());
-
-	// Close the panel when a link is chosen or when resizing back to desktop.
-	sheet?.querySelectorAll('a').forEach((link) => {
-		link.addEventListener('click', () => closeSheet());
-	});
-
-	window.addEventListener('resize', () => {
-		if (window.innerWidth > 768 && isOpen()) closeSheet();
-	});
-
-	// If the page is restored from the back-forward cache with the menu open,
-	// start from a closed state so the scroll lock is never left behind.
-	window.addEventListener('pageshow', (event) => {
-		if (event.persisted && isOpen()) closeSheet();
-	});
 
 	// Easter egg: a greeting for anyone curious enough to open the console.
 	// Styled with the site's amber accent. Guarded so it only prints once even
 	// if the script is re-evaluated by View Transitions.
 	if (!(window as any).__greeted) {
 		(window as any).__greeted = true;
-
 		const art = [
 			'         _____',
 			'       /       \\',
@@ -884,14 +659,12 @@ function isActive(href: string): boolean {
 			'    \\ |_________| /',
 			'      |__|   |__|',
 		].join('\n');
-
 		const artStyle =
 			'color:#d98a2b;font-family:monospace;font-size:12px;line-height:1.2;';
 		const heading =
 			'color:#d98a2b;font-size:15px;font-weight:600;' +
 			"font-family:'Iowan Old Style',Palatino,Georgia,serif;";
 		const body = 'color:#615a51;font-size:12px;line-height:1.6;';
-
 		console.log('%c' + art, artStyle);
 		console.log(
 			'%c✦ Hello, from the console! %c\n\n' +

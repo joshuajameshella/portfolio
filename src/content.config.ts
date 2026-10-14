@@ -6,8 +6,10 @@
 // rather than rendering a broken page.
 // British English throughout. No em-dashes.
 
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import { MOSAIC_IDS } from './data/mosaics';
 
 const projects = defineCollection({
 	// The glob loader turns each Markdown file into a collection entry. The
@@ -29,6 +31,12 @@ const projects = defineCollection({
 			imageAlt: z.string().default(''),
 			publishDate: z.coerce.date().optional(), // used for ordering
 			draft: z.boolean().default(false), // hidden from the index when true
+			// Marks a page whose words are stand-ins, yet to be written: the page
+			// says so to visitors. Remove it once the real text is in.
+			placeholder: z.boolean().default(false),
+			// The picture laid as a mosaic for the project on the projects page.
+			// Those that name none are given one in turn (see src/data/mosaics.ts).
+			mosaic: z.enum(MOSAIC_IDS).optional(),
 		}),
 });
 
@@ -49,6 +57,9 @@ const writing = defineCollection({
 			imageAlt: z.string().default(''),
 			publishDate: z.coerce.date().optional(), // used for ordering
 			draft: z.boolean().default(false), // hidden from the index when true
+			// Marks a page whose words are stand-ins, yet to be written: the page
+			// says so to visitors. Remove it once the real text is in.
+			placeholder: z.boolean().default(false),
 		}),
 });
 
