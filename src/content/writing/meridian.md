@@ -8,6 +8,7 @@ image: ../../assets/image-05.png
 imageAlt: Cover artwork for the Meridian project
 publishDate: 2023-09-12
 draft: false
+placeholder: true                 # stand-in text: remove once written
 ---
 
 Meridian rethinks the world clock around daylight rather than numbers. Instead of rows of times, you see bands of light and dark, so it is obvious at a glance whether it is a kind hour to call someone.

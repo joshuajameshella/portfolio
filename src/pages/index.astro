@@ -1,59 +1,85 @@
 ---
-import { Image } from 'astro:assets';
-import ChladniBackground from '../components/ChladniBackground.astro';
+// src/pages/index.astro
+//
+// Homepage. The opening sequence plays (the wordmark, then paintings flicking
+// through a frame that opens out to the edges of the screen) and its last cut
+// is to the page itself: The Starry Night drawn in moving dots, the first of
+// the paintings the page goes on to form, one after another. A phone held
+// upright is shown a set of upright paintings instead. The page is one
+// screen and does not scroll. Mirrors the standalone document structure of the
+// other pages.
+// British English throughout. No em-dashes.
+
+import { getImage } from 'astro:assets';
+import Intro from '../components/Intro.astro';
 import Navbar from '../components/Navbar.astro';
-import longLogo from '../assets/long-logo.png';
+import PaintingField from '../components/PaintingField.astro';
+import { PAINTINGS, PAINTINGS_TALL, type Painting } from '../data/paintings';
+
+// Each painting at a size fit for a large screen, and at a smaller one that
+// carries all the detail a phone's worth of dots can show.
+const sized = (paintings: Painting[], large: number, small: number) =>
+	Promise.all(
+		paintings.map(async ({ image, ...painting }) => ({
+			...painting,
+			src: (await getImage({ src: image, width: large, format: 'webp' })).src,
+			small: (await getImage({ src: image, width: small, format: 'webp' })).src,
+		}))
+	);
+const works = await sized(PAINTINGS, 1800, 900);
+// The upright ones, for a screen held upright. They are never shown as wide.
+const tall = await sized(PAINTINGS_TALL, 1200, 760);
 ---
 
-<html lang="en">
+<html lang="en" class="home">
 	<head>
 		<meta charset="utf-8" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
+		<meta
+			name="description"
+			content="Josh Hellawell: a software engineer who writes about economics, probability and other neighbouring topics."
+		/>
 		<title>joshuajameshell</title>
 	</head>
 	<body>
-		<ChladniBackground />
+		{/* First in the body, so it covers the page before anything is painted. */}
+		<Intro handover />
 		<Navbar />
-		<main id="main-content" class="hero">
+
+		<main id="main-content">
 			<h1 class="visually-hidden">joshuajameshell</h1>
-			<Image class="long-logo" src={longLogo} alt="joshuajameshell" loading="eager" />
-			<p class="sub-text">
-				<span class="star" aria-hidden="true">✦</span>
-				I write software and talk about numbers
-				<span class="star" aria-hidden="true">✦</span>
-			</p>
+			<PaintingField works={works} tall={tall} />
 		</main>
 	</body>
 </html>
 
-<script>
-	// On desktop, keep the long-logo the same width as the nav pill, which is
-	// fit-content (no fixed width), so match it at runtime and on resize. On
-	// mobile, sit it at 70% of the viewport so it never runs off screen.
-	const navbar = document.querySelector<HTMLElement>('[data-navbar]');
-	const logo = document.querySelector<HTMLImageElement>('.long-logo');
-	const mobile = window.matchMedia('(max-width: 768px)');
-
-	function syncLogoWidth(): void {
-		if (!logo) return;
-		if (mobile.matches) {
-			logo.style.width = '70vw';
-		} else if (navbar) {
-			logo.style.width = `${navbar.offsetWidth}px`;
-		}
+<style is:global>
+	:root {
+		/* The page colour. The intro reads it too, so the two always match. */
+		--page: #f1eee7;
 	}
 
-	syncLogoWidth();
-	window.addEventListener('resize', syncLogoWidth);
-</script>
-
-<style is:global>
 	html,
 	body {
-		background: #f0eee6;
+		background: var(--page);
+	}
+
+	body {
+		margin: 0;
+	}
+
+	/* The page is exactly one screen, so there is nothing to scroll to, and
+	   scrolling (or the elastic pull past the ends that some browsers allow)
+	   would only drag the picture off the edge of the window. */
+	html.home,
+	html.home body {
+		height: 100%;
+		overflow: hidden;
+		overscroll-behavior: none;
 	}
 
 	/* Visually hidden but available to assistive tech. */
@@ -67,44 +93,5 @@ import longLogo from '../assets/long-logo.png';
 		clip: rect(0 0 0 0);
 		white-space: nowrap;
 		border: 0;
-	}
-</style>
-
-<style>
-	.hero {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 4px;
-	}
-
-	.long-logo {
-		display: block;
-		height: auto;
-	}
-
-	@media (max-width: 768px) {
-		.long-logo {
-			max-width: 70vw;
-		}
-	}
-
-	.sub-text {
-		margin: 0;
-		font-family:
-			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-		font-size: 1rem;
-		color: #615a51;
-		text-align: center;
-	}
-
-	.star {
-		color: #d98a2b;
-		font-size: 0.8em;
-		margin: 0 0.5em;
 	}
 </style>

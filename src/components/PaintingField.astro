@@ -1,0 +1,403 @@
+---
+// src/components/PaintingField.astro
+//
+// The homepage: a screen of several hundred thousand coloured dots that forms
+// one painting after another. At rest the dots drift along the brushwork, so
+// the picture keeps moving. To change, every dot travels to a place of similar
+// tone in the next painting, so the dark shapes of one picture can be watched
+// running into the dark shapes of the next. It moves on by itself, or when the
+// picture is clicked. The painting's name sits at the foot of the screen.
+//
+// The drawing is done on the graphics card by src/scripts/dotField.ts. The
+// slow work (turning each painting into dots, and pairing the dots of one
+// with the dots of the next) is done by src/scripts/dotWorker.ts on a thread
+// of its own, so the page and the opening sequence never wait for it.
+//
+// It works with the opening sequence (Intro.astro), whose last cut is to this
+// page: the Intro keeps flicking through its paintings until this component
+// says its dots are in place, and the first change of painting waits until
+// the Intro has gone.
+//
+// The number of dots follows the size of the screen, so a phone draws about a
+// quarter of what a desktop does, from smaller files. If the frames still
+// come slowly, the picture is drawn less sharply and then with fewer dots.
+//
+// For visitors who prefer reduced motion the dots stay still and a click
+// swaps the picture without any travelling. Where the browser cannot do the
+// work (no WebGL 2, or no canvas in a worker), the first painting is shown as
+// an ordinary image.
+// British English throughout. No em-dashes.
+
+import type { Sense } from '../scripts/dotShape';
+
+export interface Work {
+	src: string; // the picture, at a size fit for a large screen
+	small: string; // and at a size that is enough for a phone
+	by: string;
+	title: string;
+	date: string;
+	position: [number, number];
+	sense: Sense;
+}
+
+interface Props {
+	works: Work[]; // pictures wider than they are tall
+	tall?: Work[]; // upright ones, shown in their place on a screen held upright
+}
+
+const { works, tall = [] } = Astro.props;
+const first = works[0];
+const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
+---
+
+<figure class="field" data-field data-works={JSON.stringify(works)} data-tall={JSON.stringify(tall)}>
+	<canvas
+		class="field-canvas"
+		data-canvas
+		role="img"
+		aria-label="Famous paintings drawn in moving dots, one after another. The one on show is named below."
+	></canvas>
+	{/* Shown only where the dots cannot be drawn, and not fetched until then. */}
+	<img
+		class="field-still"
+		data-still
+		data-src={first.src}
+		alt={`${first.title} by ${first.by}`}
+		style={`object-position: ${first.position[0] * 100}% ${first.position[1] * 100}%`}
+		hidden
+	/>
+	<noscript>
+		<img
+			class="field-still"
+			src={first.src}
+			alt={`${first.title} by ${first.by}`}
+			style={`object-position: ${first.position[0] * 100}% ${first.position[1] * 100}%`}
+		/>
+	</noscript>
+
+	{/* A click anywhere moves on. The name is a button so that the keyboard can too. */}
+	<figcaption class="field-caption">
+		<button class="field-next" type="button" data-next>
+			<span data-label>{describe(first)}</span>
+			<span class="field-hint">. Show the next painting.</span>
+		</button>
+	</figcaption>
+</figure>
+
+<style>
+	/* The whole window, and fixed to it, so that it cannot be moved. */
+	.field {
+		position: fixed;
+		inset: 0;
+		margin: 0;
+		overflow: hidden;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.field-canvas,
+	.field-still {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.field-still {
+		object-fit: cover;
+	}
+
+	.field-still[hidden] {
+		display: none;
+	}
+
+	/* The painting's name, centred at the foot of the screen, clear of the
+	   rounded corners and home bar of a phone. */
+	.field-caption {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: max(24px, calc(env(safe-area-inset-bottom) + 10px));
+		display: flex;
+		justify-content: center;
+		padding: 0 16px;
+		pointer-events: none;
+	}
+
+	.field-next {
+		max-width: 100%;
+		padding: 9px 18px;
+		border: 1px solid rgba(43, 39, 36, 0.14);
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.84);
+		backdrop-filter: blur(10px);
+		font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+		font-size: 0.86rem;
+		font-style: italic;
+		line-height: 1.25;
+		text-align: center;
+		text-wrap: balance;
+		color: #2b2724;
+		cursor: pointer;
+		pointer-events: auto;
+		transition: background-color 0.18s ease;
+	}
+
+	/* Read out, not shown. */
+	.field-hint {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.field-next:hover {
+		background: #fff;
+	}
+
+	.field-next:focus-visible {
+		outline: 2px solid #1f4e8c;
+		outline-offset: 2px;
+	}
+
+	@media (max-width: 640px) {
+		.field-caption {
+			bottom: max(14px, calc(env(safe-area-inset-bottom) + 6px));
+			padding: 0 12px;
+		}
+
+		.field-next {
+			padding: 8px 15px;
+			font-size: 0.78rem;
+		}
+	}
+</style>
+
+<script>
+	import { DotField } from '../scripts/dotField';
+	import type { Sense, Shape } from '../scripts/dotShape';
+	import type { Ask, Tell } from '../scripts/dotWorker';
+
+	const REST = 6; // seconds a painting is held before the dots move on
+	const CHANGE = 5; // seconds the dots take to get from one painting to the next
+	const REACH = 0.55; // how far a dot will go to keep its tone; the screen is 2 high
+	const AREA = 2.4; // square pixels of screen to each dot
+	const MOST = 520000; // the most dots, however large the screen
+	const SMALL = 250000; // up to this many dots, the smaller files hold detail enough
+	const UPRIGHT = 0.8; // a screen narrower than this share of its height gets the upright paintings
+
+	// A device that cannot keep up is asked for less, a step at a time: first a
+	// less sharp picture, then fewer (and larger) dots as well. Each step is a
+	// share of the screen's pixels and a share of the dots. A step is taken
+	// when the frames of the last couple of seconds averaged longer than SLOW
+	// milliseconds, which leaves alone a phone that is saving its battery by
+	// drawing thirty frames a second.
+	const SLOW = 38;
+	const STEPS: [number, number][] = [
+		[0.8, 1],
+		[0.65, 1],
+		[0.65, 0.7],
+		[0.5, 0.5],
+	];
+
+	interface Work {
+		src: string;
+		small: string;
+		by: string;
+		title: string;
+		date: string;
+		position: [number, number];
+		sense: Sense;
+	}
+
+	const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+
+	const figure = document.querySelector<HTMLElement>('[data-field]');
+
+	if (figure) {
+		const canvas = figure.querySelector<HTMLCanvasElement>('[data-canvas]')!;
+		const label = figure.querySelector<HTMLElement>('[data-label]')!;
+		// Two sets of paintings: the wide ones, and upright ones for a screen
+		// held upright, of which a wide painting would show only a strip.
+		const wide: Work[] = JSON.parse(figure.dataset.works!);
+		const tall: Work[] = JSON.parse(figure.dataset.tall ?? '[]');
+		let works = wide; // the set on show
+		const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const root = document.documentElement;
+		const intro = document.querySelector<HTMLElement>('[data-intro]');
+		// Tells the opening sequence that the page beneath it is ready to be seen.
+		const release = () => intro?.removeAttribute('data-hold');
+		const introPlaying = () => root.classList.contains('intro-pending') || !!intro?.classList.contains('is-running');
+		// Until the opening sequence cuts to the page (its step 6), the page is out of sight behind it.
+		const covered = () => introPlaying() && !intro?.classList.contains('s6');
+
+		// The first painting as an ordinary image, for when the dots cannot be had.
+		const plain = () => {
+			const picture = figure.querySelector<HTMLImageElement>('[data-still]')!;
+			picture.src = picture.dataset.src!;
+			picture.hidden = false;
+			release();
+		};
+
+		const able = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
+		const field = able ? DotField.create(canvas) : null;
+
+		if (!field) plain();
+		else {
+			const worker = new Worker(new URL('../scripts/dotWorker.ts', import.meta.url), { type: 'module' });
+			const ask = (message: Ask) => worker.postMessage(message);
+
+			let current: Shape | undefined; // the dots on show, numbered however they arrived
+			let arriving: Shape | undefined; // the next painting, each dot paired with one on show
+			let at = 0; // the painting on show, or being left
+			let next = 0; // the painting arriving
+			let change = -1; // how far through a change the dots are, or -1 at rest
+			let rested = 0;
+			let asked = false;
+			let round = 0;
+			let size = '';
+			const caption = (index: number) => {
+				const text = `${works[index].by}, ${works[index].title}, ${works[index].date}`;
+				if (label.textContent !== text) label.textContent = text;
+			};
+
+			// The dots have reached the painting they were going to: it is the one
+			// on show, and the worker is told (unless it is about to start afresh).
+			const land = (tell = true) => {
+				if (current) field.release(current);
+				at = next;
+				current = arriving!;
+				arriving = undefined;
+				field.setPair(current);
+				change = -1;
+				caption(at);
+				if (tell) ask({ kind: 'arrived', round });
+			};
+
+			// Asks for the dots to be laid out for the screen as it is now. The
+			// old ones stay up, stretched to fit, for the moment that takes.
+			const lay = () => {
+				const rect = canvas.getBoundingClientRect();
+				size = `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+				const count = Math.round(clamp((rect.width * rect.height) / AREA, 60000, MOST));
+				// A change that is under way is cut short, so the new layout starts from one painting.
+				if (change >= 0) land(false);
+				if (arriving) field.release(arriving);
+				arriving = undefined;
+				// A screen that has changed shape (a phone turned on its side)
+				// changes sets, and starts the new one from its first painting.
+				const fitting = tall.length && rect.width < rect.height * UPRIGHT ? tall : wide;
+				if (fitting !== works) {
+					works = fitting;
+					at = 0;
+					caption(at);
+				}
+				ask({
+					kind: 'lay',
+					round: ++round,
+					sources: works.map((work) => ({
+						src: new URL(count > SMALL ? work.src : work.small, location.href).href,
+						sense: work.sense,
+						position: work.position,
+					})),
+					at,
+					count,
+					aspect: rect.width / Math.max(1, rect.height),
+					reach: REACH,
+					travel: !still,
+				});
+			};
+
+			worker.onmessage = ({ data }: MessageEvent<Tell>) => {
+				if (data.round !== round) return;
+				if (data.kind === 'show') {
+					if (current) field.release(current);
+					current = data.shape;
+					field.setPair(current);
+				} else if (data.kind === 'next') {
+					arriving = data.shape;
+					next = data.index;
+				} else if (!current) plain();
+			};
+			// If the worker cannot run at all, the opening sequence must not wait for it.
+			worker.onerror = () => {
+				if (!current) plain();
+			};
+
+			lay();
+
+			// A screen that changes size needs its dots laid out again.
+			let settle = 0;
+			new ResizeObserver(() => {
+				const rect = canvas.getBoundingClientRect();
+				if (size === `${Math.round(rect.width)}x${Math.round(rect.height)}`) return;
+				window.clearTimeout(settle);
+				settle = window.setTimeout(lay, 180);
+			}).observe(canvas);
+
+			figure.addEventListener('click', () => (asked = true));
+
+			let last = performance.now();
+			let drawn = false;
+			let step = 0; // how many of STEPS have been taken
+			let frames = 0;
+			let spent = 0;
+			const frame = (now: number) => {
+				const took = now - last;
+				const elapsed = Math.min(0.1, took / 1000);
+				last = now;
+				requestAnimationFrame(frame);
+				if (!current) return;
+
+				if (change < 0) {
+					// The first painting is not timed until the opening sequence has gone.
+					if (introPlaying()) {
+						rested = 0;
+						asked = false;
+					} else rested += elapsed;
+					if ((asked || (!still && rested >= REST)) && arriving) {
+						asked = false;
+						rested = 0;
+						// No travelling for those who would sooner not: the next one is simply there.
+						if (still) land();
+						else {
+							field.setPair(current, arriving);
+							change = 0;
+						}
+					}
+				} else {
+					change += elapsed / CHANGE;
+					// The caption changes over as the picture does.
+					if (change >= 0.5) caption(next);
+					if (change >= 1) land();
+				}
+
+				// Nothing is drawn while the opening sequence hides the page, bar the
+				// one frame that shows the dots are ready.
+				if (drawn && covered()) return;
+				field.draw({ morph: clamp(change), time: now / 1000, drift: still ? 0 : 1 });
+				if (!drawn) {
+					drawn = true;
+					release();
+				}
+
+				// Keeps an eye on how long the frames take (leaving out the opening
+				// sequence, and gaps such as a tab left in the background).
+				if (introPlaying() || took > 250 || step >= STEPS.length) return;
+				frames++;
+				spent += took;
+				if (frames < 90) return;
+				if (spent / frames > SLOW) {
+					[field.sharpness, field.share] = STEPS[step++];
+					// The frames after a step are not typical: the canvas is being remade.
+					frames = -20;
+				} else frames = 0;
+				spent = 0;
+			};
+			requestAnimationFrame(frame);
+		}
+	}
+</script>

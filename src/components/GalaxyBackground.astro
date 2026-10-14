@@ -15,7 +15,7 @@
   #galaxy-bg {
     position: fixed;
     /* Overscan past the iOS safe areas so the animation is not cut off under
-       the status bar or above the URL toolbar (see ChladniBackground.astro).
+       the status bar or above the URL toolbar.
        On desktop the insets are 0, so this is top: 0 / height: 100lvh. */
     top: 0;                 /* fallback for browsers without env() */
     top: calc(-1 * env(safe-area-inset-top, 0px));
@@ -26,7 +26,7 @@
     display: block;
     z-index: -1;            /* behind page content */
     pointer-events: none;
-    background: #f4f1ea;    /* match your page background so there is no flash before paint */
+    background: #f1eee7;    /* match your page background so there is no flash before paint */
   }
 </style>
 
