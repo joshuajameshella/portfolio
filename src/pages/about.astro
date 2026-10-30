@@ -12,7 +12,7 @@
 // 3. A vertical timeline of my life from 1996 (src/data/life.ts), its line
 //    filling as the page is scrolled and each moment arriving as the line
 //    reaches it, with its photographs dropped beside it at an angle, as if
-//    someone had put them down on a table. Short asides sit on the line
+//    someone had put them down on a table. Short asides sit beside the line
 //    between some of the moments.
 // 4. The sign-off.
 //
@@ -21,20 +21,24 @@
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
+import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import portrait from '../assets/about-portrait.jpg';
 import { LIFE } from '../data/life';
 import { RESUME } from '../data/resume';
 
-// The moments take turns: words on the left of the line and photographs on
-// the right, then the other way about. Each photograph is set down at its
-// own slight angle, from this list in turn.
+// Until the page's script moves them about (see the script's comments), the
+// moments take turns down the middle: words on the left of the line and
+// photographs on the right, then the other way about. An aside with a
+// photograph has its words on the left; one without sits over the line.
+// Each photograph is set down at its own slight angle, from this list in
+// turn.
 const TILTS = [-5, 4, -3, 6, -6, 3, -4];
 let turn = 0;
 let print = 0;
 const entries = LIFE.map((entry) => ({
 	...entry,
-	side: entry.kind === 'moment' && turn++ % 2 ? 'right' : 'left',
+	side: entry.kind === 'moment' ? (turn++ % 2 ? 'right' : 'left') : entry.photos && 'left',
 	tilts: (entry.photos ?? []).map(() => TILTS[print++ % TILTS.length]),
 }));
 
@@ -48,9 +52,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.ico" sizes="32x32" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<Favicon />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="About Josh Hellawell: software, design and numbers." />
@@ -58,7 +60,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
 			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;1,400&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Instrument+Sans:wght@500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;1,400&display=swap"
 		/>
 		<title>About · joshuajameshell</title>
 	</head>
@@ -67,7 +69,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 
 		<main id="main-content" class="about" data-about>
 			<header class="hero">
-				<h1 class="shout" aria-label={HEADLINE.join(' ')} data-headline>
+				<h1 class="shout shout--hand" aria-label={HEADLINE.join(' ')} data-headline>
 					<span aria-hidden="true">
 						{
 							HEADLINE.map((line, l) => (
@@ -88,6 +90,8 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 						}
 					</span>
 				</h1>
+				<span class="caret" aria-hidden="true" data-caret></span>
+				<span class="shout shout--hand ruler" aria-hidden="true" data-ruler></span>
 				<!-- Hides the headline before it is first drawn, so that it can be
 				     typed out, and marks the page as one whose parts are revealed
 				     on scrolling. Left alone where the visitor would rather nothing
@@ -163,12 +167,19 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 			<section class="life" aria-labelledby="life-head">
 				<h2 class="life-head" id="life-head" data-reveal>The story so far</h2>
 				<div class="timeline" data-timeline>
-					<span class="track" aria-hidden="true"><span class="fill" data-fill></span></span>
+					<svg class="track" aria-hidden="true">
+						<clipPath id="timeline-reach">
+							<rect x="-50%" width="200%" height="0" data-reach />
+						</clipPath>
+						<path class="track-line" data-wave />
+						<path class="track-fill" clip-path="url(#timeline-reach)" data-wave />
+					</svg>
 					<ol class="moments">
 						{
 							entries.map((entry) =>
 								entry.kind === 'aside' ? (
-									<li class:list={['aside', { 'aside--prints': entry.photos }]} data-moment>
+									<li class:list={['aside', entry.side && `aside--${entry.side}`, { 'aside--prints': entry.photos }]} data-moment>
+										<span class="spot" aria-hidden="true" />
 										<p class="aside-text">
 											<span class="aside-words">{entry.text}</span>
 										</p>
@@ -198,7 +209,16 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 													style={`height: ${entry.logo.height}px`}
 												/>
 											)}
-											<p class="moment-text">{entry.text}</p>
+											{entry.text.split('\n').map((paragraph) => (
+												<p class="moment-text">
+													{paragraph.split('*').map((words, i) => (i % 2 ? <em>{words}</em> : words))}
+												</p>
+											))}
+											{entry.link && (
+												<p class="moment-more">
+													<a class="moment-link" href={entry.link.href}>{entry.link.label}</a>
+												</p>
+											)}
 										</div>
 										{entry.photos && (
 											<div class="prints">
@@ -252,6 +272,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		--grey: #5a5a5e;
 		--line: rgba(29, 29, 31, 0.16);
 		--display: 'Instrument Sans', 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		--hand: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
 		--body: 'Plus Jakarta Sans', 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 		--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 		--gutter: 40px;
@@ -264,14 +285,16 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	}
 
 	/* ---------- The first screen ----------
-	   The headline alone, in the middle of the screen below the navbar. */
+	   The headline alone, in the middle of the screen. The padding keeps it
+	   clear of the navbar on a short screen, and is the same above and below
+	   so that the middle stays the screen's. */
 	.hero {
 		position: relative;
 		display: grid;
 		place-items: center;
 		box-sizing: border-box;
 		min-height: 100svh;
-		padding-top: 90px;
+		padding-block: 90px;
 	}
 
 	.shout {
@@ -286,12 +309,21 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		text-wrap: balance;
 	}
 
-	.word {
-		white-space: nowrap;
+	/* The headline, as if written by hand. */
+	.shout--hand {
+		font-family: var(--hand);
+		font-size: clamp(3.6rem, 12.6vw, 11.4rem);
+		font-weight: 600;
+		line-height: 0.95;
+		letter-spacing: 0;
+		text-transform: none;
+		/* The letters sit low in their lines, so the headline is lifted to put
+		   the letters themselves in the middle of the screen. */
+		translate: 0 -0.11em;
 	}
 
-	.letter {
-		position: relative;
+	.word {
+		white-space: nowrap;
 	}
 
 	/* Typing: the letters are hidden, not removed, so that nothing moves as
@@ -304,15 +336,34 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		visibility: visible;
 	}
 
-	.letter.is-caret::after {
-		content: '';
+	/* The caret is drawn over the headline, not in it: any box placed among
+	   the letters can change where the browser breaks the line, and Chrome
+	   would drop "guy?" to a third line while the caret was inside it. The
+	   script sets its font size to the headline's, and --right, --top and
+	   --height to where the letter it follows ends and to the letter's top
+	   and height, all measured in the hero. */
+	.caret {
 		position: absolute;
-		top: 0.06em;
-		right: -0.09em;
-		bottom: 0.02em;
+		left: calc(var(--right) + 0.045em);
+		top: calc(var(--top) + 0.21em);
+		place-self: start;
+		display: none;
 		width: 0.045em;
+		height: calc(var(--height) - 0.25em);
 		background: currentColor;
 		animation: caret 0.9s steps(1) infinite;
+		pointer-events: none;
+	}
+
+	.caret.is-shown {
+		display: block;
+	}
+
+	/* Where the script measures a letter on its own, in the headline's type. */
+	.ruler {
+		position: absolute;
+		visibility: hidden;
+		pointer-events: none;
 	}
 
 	@keyframes caret {
@@ -476,8 +527,10 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	}
 
 	/* ---------- The timeline ----------
-	   A line down the middle, filling as the page is scrolled. The moments
-	   take turns: words on one side of it, photographs on the other. */
+	   A line wandering down the page, filling as the page is scrolled. Each
+	   moment has its words on one side of its point on the line and its
+	   photographs on the other, the point at --x across the timeline: in the
+	   middle, unless the script has moved it. */
 
 	.life {
 		margin-top: 200px;
@@ -494,6 +547,8 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		text-transform: uppercase;
 	}
 
+	/* The script draws the line, wandering through the dots (see the
+	   script's comments). */
 	.timeline {
 		position: relative;
 		max-width: 1080px;
@@ -502,21 +557,25 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 
 	.track {
 		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 50%;
-		width: 1px;
-		background: var(--line);
-		transform: translateX(-50%);
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
 	}
 
-	.fill {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 0;
-		background: var(--ink);
+	.track path {
+		fill: none;
+		stroke-width: 1px;
+		stroke-linejoin: round;
+	}
+
+	.track-line {
+		stroke: var(--line);
+	}
+
+	.track-fill {
+		stroke: var(--ink);
 	}
 
 	.moments {
@@ -528,9 +587,9 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	.moment {
 		position: relative;
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: var(--x, 50%) minmax(0, 1fr);
 		align-items: start;
-		padding-bottom: 120px;
+		padding-bottom: calc(120px + var(--more, 0px));
 	}
 
 	.moment-body,
@@ -563,7 +622,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	.dot {
 		position: absolute;
 		top: 1.05rem;
-		left: 50%;
+		left: var(--x, 50%);
 		width: 11px;
 		height: 11px;
 		box-sizing: border-box;
@@ -579,6 +638,13 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	.moment.is-in .dot {
 		background: var(--ink);
 		transform: translate(-50%, -50%) scale(1.15);
+	}
+
+	/* Where an aside's point on the line is, for the script: no dot. */
+	.spot {
+		position: absolute;
+		top: 0;
+		left: var(--x, 50%);
 	}
 
 	.moment-year {
@@ -608,7 +674,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		color: var(--ink);
 	}
 
-	/* The employer's logo, at the height its data gives. */
+	/* The employer's or project's logo, at the height its data gives. */
 	.moment-logo {
 		display: block;
 		width: auto;
@@ -631,6 +697,28 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 
 	.moment--left .moment-text {
 		margin-left: auto;
+	}
+
+	/* Where there is more to read, on a line of its own after a moment's
+	   words, in italics. */
+	.moment-more {
+		margin: 12px 0 0;
+		font-size: 1rem;
+		font-style: italic;
+		line-height: 1.65;
+	}
+
+	.moment-link {
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-decoration-color: var(--grey);
+		text-underline-offset: 0.2em;
+	}
+
+	.moment-link:hover,
+	.moment-link:focus-visible {
+		text-decoration-color: currentColor;
 	}
 
 	/* Prints, as if dropped on a table: a white border, deeper at the foot,
@@ -676,40 +764,63 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		transform: rotate(calc(var(--tilt) * 0.4)) translateY(-6px);
 	}
 
-	/* An aside: a line on its own, in italics, laid over the timeline's
-	   line. One with a print is laid out as a moment is instead, the words
-	   to the left of the line and a smaller print level with them to the
-	   right, so that it takes no more height than the words do. */
+	/* An aside: a line on its own, in italics. Laid out as a moment is, its
+	   words on one side of the line and any print, smaller, level with them
+	   on the other, so that it takes no more height than the words do. One
+	   on neither side is laid over the line, centred on --x. */
 	.aside {
+		position: relative;
 		display: flex;
 		justify-content: center;
-		padding-bottom: 120px;
+		padding-bottom: calc(120px + var(--more, 0px));
 	}
 
-	.aside--prints {
+	.aside--left,
+	.aside--right {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: var(--x, 50%) minmax(0, 1fr);
 		align-items: center;
 	}
 
-	.aside--prints .aside-text {
-		grid-column: 1;
+	.aside--left .aside-text,
+	.aside--right .aside-text {
+		left: 0;
 		grid-row: 1;
 		max-width: none;
-		padding: 0 64px 0 0;
 		background: none;
+	}
+
+	.aside--left .aside-text {
+		grid-column: 1;
+		padding: 0 64px 0 0;
 		text-align: right;
 	}
 
-	.aside--prints .aside-words {
+	.aside--right .aside-text {
+		grid-column: 2;
+		padding: 0 0 0 64px;
+		text-align: left;
+	}
+
+	.aside--left .aside-words,
+	.aside--right .aside-words {
 		display: inline-block;
 		max-width: 340px;
 	}
 
-	.aside--prints .prints {
-		grid-column: 2;
+	.aside .prints {
 		grid-row: 1;
+	}
+
+	.aside--left .prints {
+		grid-column: 2;
 		padding-left: 72px;
+	}
+
+	.aside--right .prints {
+		grid-column: 1;
+		justify-content: flex-end;
+		padding-right: 72px;
 	}
 
 	.aside--prints .print {
@@ -726,6 +837,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	   themselves are still to arrive, so the line never runs through them. */
 	.aside-text {
 		position: relative;
+		left: calc(var(--x, 50%) - 50%);
 		z-index: 1;
 		max-width: 360px;
 		margin: 0;
@@ -831,11 +943,8 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		}
 
 		/* The line down the left, the moments all to its right. */
-		.track {
-			left: 5px;
-		}
-
-		.dot {
+		.dot,
+		.spot {
 			left: 5px;
 		}
 
@@ -885,22 +994,29 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		}
 
 		.aside-text {
+			left: 0;
 			padding: 0;
 			text-align: left;
 		}
 
 		/* On a phone, a small print beside the words. */
-		.aside--prints {
+		.aside--left,
+		.aside--right {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 18px;
 		}
 
-		.aside--prints .aside-text {
+		.aside--left .aside-text,
+		.aside--right .aside-text {
+			grid-column: 1;
 			padding: 0;
 			text-align: left;
 		}
 
-		.aside--prints .prints {
+		.aside--left .prints,
+		.aside--right .prints {
+			grid-column: 2;
+			justify-content: flex-start;
 			padding: 0 4px 0 0;
 		}
 
@@ -931,6 +1047,10 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 			font-size: clamp(2.5rem, 13.4vw, 4.4rem);
 		}
 
+		.shout--hand {
+			font-size: clamp(2.6rem, 15vw, 4.6rem);
+		}
+
 		.shout--outro {
 			font-size: clamp(2.3rem, 11.5vw, 3.8rem);
 		}
@@ -947,7 +1067,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.letter.is-caret::after,
+		.caret,
 		.wheel {
 			animation: none;
 		}
@@ -967,6 +1087,8 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 
 	const page = document.querySelector<HTMLElement>('[data-about]');
 	const headline = document.querySelector<HTMLElement>('[data-headline]');
+	const caret = document.querySelector<HTMLElement>('[data-caret]');
+	const ruler = document.querySelector<HTMLElement>('[data-ruler]');
 	const hint = document.querySelector<HTMLElement>('[data-hint]');
 	const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -978,27 +1100,52 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		// lines could be broken one way in the stand-in font and another once
 		// it arrives. Not waiting long, though.
 		const font = Promise.race([
-			document.fonts.load('500 100px "Instrument Sans"').then(() => document.fonts.ready),
+			document.fonts.load('600 100px Caveat').then(() => document.fonts.ready),
 			new Promise((resolve) => setTimeout(resolve, 2500)),
 		]);
 		const letters = [...headline.querySelectorAll<HTMLElement>('.letter')];
+		// The caret, laid beside the letter it follows (see .caret), and laid
+		// again if the screen changes size under it. It goes past the letter's
+		// own width, measured on a hidden copy of the letter with nothing after
+		// it: in the line, the next letter can be tucked in under it, and the
+		// caret would cut through the letter.
+		let beside: HTMLElement | undefined;
+		const place = () => {
+			if (!caret || !ruler || !beside) return;
+			const hero = caret.parentElement!.getBoundingClientRect();
+			const box = beside.getBoundingClientRect();
+			ruler.textContent = beside.textContent;
+			caret.style.fontSize = getComputedStyle(headline).fontSize;
+			caret.style.setProperty('--right', `${box.left + ruler.getBoundingClientRect().width - hero.left}px`);
+			caret.style.setProperty('--top', `${box.top - hero.top}px`);
+			caret.style.setProperty('--height', `${box.height}px`);
+		};
+		// Moving on to a letter starts its blink over, so it stays lit while the
+		// typing keeps up and only blinks once the typing waits.
+		const follow = (letter?: HTMLElement) => {
+			beside = letter;
+			caret?.classList.toggle('is-shown', Boolean(letter));
+			place();
+			for (const blink of caret?.getAnimations() ?? []) blink.currentTime = 0;
+		};
+		window.addEventListener('resize', place);
 		typed = new Promise((done) => {
 			let at = 0;
 			const next = () => {
-				letters[at - 1]?.classList.remove('is-caret');
 				const letter = letters[at++];
 				if (!letter) {
 					// The caret blinks on at the end for a moment, then goes.
-					const last = letters[letters.length - 1];
-					last.classList.add('is-caret');
 					setTimeout(() => {
-						last.classList.remove('is-caret');
+						follow();
+						if (ruler) ruler.textContent = '';
+						window.removeEventListener('resize', place);
 						headline.classList.remove('is-typing');
 					}, 1600);
 					done();
 					return;
 				}
-				letter.classList.add('is-typed', 'is-caret');
+				letter.classList.add('is-typed');
+				follow(letter);
 				const wait = letter.textContent === ',' ? PAUSE : TYPE * (0.6 + Math.random() * 0.8);
 				setTimeout(next, wait);
 			};
@@ -1039,17 +1186,252 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		page.querySelectorAll('[data-reveal]').forEach((element) => reveal.observe(element));
 	}
 
-	// ---- The timeline's line, filling to the middle of the screen ----
+	// ---- The timeline's line, a walk down the page, filling to the middle of the screen ----
 	const timeline = document.querySelector<HTMLElement>('[data-timeline]');
-	const fill = document.querySelector<HTMLElement>('[data-fill]');
-	if (timeline && fill) {
+	const reached = timeline?.querySelector<SVGRectElement>('[data-reach]');
+	if (timeline && reached) {
 		const moments = [...timeline.querySelectorAll<HTMLElement>('[data-moment]')];
+		const lines = [...timeline.querySelectorAll<SVGPathElement>('[data-wave]')];
+		const about = timeline.closest<HTMLElement>('[data-about]') ?? document.body;
+		const wide = window.matchMedia('(min-width: 901px)');
+
+		// The line wanders down the page like a path, through a point for each
+		// moment: its dot, or for an aside a point beside its words. Wherever
+		// there is the room, first of all, each point is moved off the middle
+		// to a place of its own, its words and photographs moving with it: the
+		// words to one side of it, more often than not the other side from the
+		// last's, and the point anywhere that leaves them and the photographs
+		// room, not too far from the last. Where the next point is back across a moment's words, the path
+		// waits until it is below them to cross, and is given more room there
+		// the further it has to go. The last aside sits over the end of the
+		// line. On a phone the points stay down the left.
+		// Then, between the points, the path sometimes swings out a little
+		// across the side the words leave free (under the photographs, if
+		// there are any). Every place and every swing is down to chance, but
+		// the same chance on every visit: the numbers come from a fixed seed,
+		// the same count of them for every moment, so the walk keeps its shape
+		// as the screen changes size. The path is one smooth curve through all
+		// of its points, straight down the page where it turns and slanting
+		// where it carries on, that only ever heads down the page, so it can
+		// be filled by how far down it has reached. Any swing that brings it
+		// within CLEAR of some words is drawn in until it does not. Laid again whenever the timeline changes size, as
+		// the photographs come in or the screen is resized.
+		const SEED = 3619;
+		const CLEAR = 30; // CSS pixels kept between the path and any words
+		const BAND = 0.24; // how near either edge a point can go, as a share of the width
+		const TURN = 0.7; // the chance that a moment's words are on the other side from the last's
+		const JUMP = 0.3; // the furthest one point is from the last, as a share of the width
+		const RISE = 0.65; // CSS pixels down the path goes for each one it crosses back under some words
+		const SWAY = 0.14; // the furthest it swings out between points, as a share of the width
+		const WORDS = { moment: 470, aside: 400 }; // CSS pixels the words want beside their point, gap and all
+
+		type Box = { left: number; top: number; right: number; bottom: number };
+		type Stop = { x: number; y: number; base?: number };
+
+		// Where an element sits in the timeline, as laid out, before any
+		// transform the reveal puts on it: its content, inside its padding.
+		const place = (element: HTMLElement): Box => {
+			let left = 0;
+			let top = 0;
+			for (let at: HTMLElement | null = element; at && at !== timeline; at = at.offsetParent as HTMLElement | null) {
+				left += at.offsetLeft;
+				top += at.offsetTop;
+			}
+			const pad = getComputedStyle(element);
+			return {
+				left: left + parseFloat(pad.paddingLeft),
+				top: top + parseFloat(pad.paddingTop),
+				right: left + element.offsetWidth - parseFloat(pad.paddingRight),
+				bottom: top + element.offsetHeight - parseFloat(pad.paddingBottom),
+			};
+		};
+
+		// A small seeded generator (mulberry32), from 0 up to 1.
+		const chance = (seed: number) => () => {
+			seed = (seed + 0x6d2b79f5) | 0;
+			let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+
+		// Where each point goes across the timeline, and which side of it the
+		// words go, from the left (-1) to the right (1).
+		const arrange = () => {
+			for (const item of moments) item.style.removeProperty('--more');
+			if (!wide.matches) {
+				for (const item of moments) item.style.removeProperty('--x');
+				return;
+			}
+			const width = timeline.clientWidth;
+			const band = [width * BAND, width * (1 - BAND)];
+			// Where a point can go with its words on the given side: far enough
+			// from the edge for them, and for its photographs on the other.
+			const span = (item: HTMLElement, side: number) => {
+				const words = Math.min(width / 2, item.matches('.aside') ? WORDS.aside : WORDS.moment);
+				const strip = item.querySelector<HTMLElement>('.prints');
+				let prints = 0;
+				if (strip) {
+					const pad = getComputedStyle(strip);
+					prints = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
+					for (const print of strip.children as HTMLCollectionOf<HTMLElement>) prints += print.offsetWidth + parseFloat(getComputedStyle(print).marginLeft);
+				}
+				return side < 0 ? [Math.max(band[0], words), Math.min(band[1], width - prints)] : [Math.max(band[0], prints), Math.min(band[1], width - words)];
+			};
+
+			const roll = chance(SEED);
+			const sides: number[] = [];
+			let side = 1;
+			const points: number[] = [];
+			moments.forEach((item, i) => {
+				const [where, turn] = [roll(), roll()];
+				const kind = item.matches('.aside') ? 'aside' : 'moment';
+				let range = band;
+				const last = points[i - 1];
+				if (i === moments.length - 1 && kind === 'aside') sides.push(0);
+				else {
+					side = turn < TURN ? -side : side;
+					range = span(item, side);
+					// No room that side: the other, or if neither has room for the
+					// words and the photographs, room for the photographs, the words
+					// wrapping narrower.
+					if (range[0] > range[1]) {
+						const other = span(item, -side);
+						if (other[0] <= other[1]) {
+							side = -side;
+							range = other;
+						} else range = side < 0 ? [range[1], range[1]] : [range[0], range[0]];
+					}
+					sides.push(side);
+				}
+				// Not too far from the last, where that leaves anywhere to go.
+				if (last !== undefined) {
+					const near = [Math.max(range[0], last - width * JUMP), Math.min(range[1], last + width * JUMP)];
+					if (near[0] <= near[1]) range = near;
+				}
+				const x = range[0] + where * (range[1] - range[0]);
+				item.style.setProperty('--x', `${x.toFixed(1)}px`);
+				item.classList.toggle(`${kind}--left`, sides[i] < 0);
+				item.classList.toggle(`${kind}--right`, sides[i] > 0);
+				points.push(x);
+			});
+			// More room below the words, where the next point is back across
+			// them, for the path to cross.
+			moments.forEach((item, i) => {
+				const across = (points[i + 1] - points[i]) * sides[i];
+				const gap = parseFloat(getComputedStyle(item).paddingBottom);
+				if (across > CLEAR) item.style.setProperty('--more', `${Math.max(0, across * RISE + CLEAR * 2 - gap).toFixed(1)}px`);
+			});
+		};
+
+		// How far across the page the path goes for each pixel down it, at
+		// each stop: none where it turns, and otherwise along its way, never so
+		// much that it swings out past a stop (Steffen's method, as d3's
+		// curveMonotoneY draws).
+		const slopes = (stops: Stop[]) =>
+			stops.map((b, i) => {
+				const a = stops[i - 1];
+				const c = stops[i + 1];
+				if (!a || !c) return 0;
+				const before = (b.x - a.x) / (b.y - a.y);
+				const after = (c.x - b.x) / (c.y - b.y);
+				const mean = (before * (c.y - b.y) + after * (b.y - a.y)) / (c.y - a.y);
+				return (Math.sign(before) + Math.sign(after)) * Math.min(Math.abs(before), Math.abs(after), Math.abs(mean) / 2);
+			});
+
+		// Each stretch between two stops as a curve: its ends, and the two
+		// points between that pull it.
+		const curves = (stops: Stop[]) => {
+			const slope = slopes(stops);
+			return stops.slice(1).map((b, i) => {
+				const a = stops[i];
+				const third = (b.y - a.y) / 3;
+				return [a, { x: a.x + slope[i] * third, y: a.y + third }, { x: b.x - slope[i + 1] * third, y: b.y - third }, b];
+			});
+		};
+
+		// A point on a curve, at t from 0 to 1.
+		const along = ([a, p, q, b]: Stop[], t: number) => {
+			const u = 1 - t;
+			return {
+				x: u * u * u * a.x + 3 * u * u * t * p.x + 3 * u * t * t * q.x + t * t * t * b.x,
+				y: u * u * u * a.y + 3 * u * u * t * p.y + 3 * u * t * t * q.y + t * t * t * b.y,
+			};
+		};
+
+		const near = (x: number, y: number, box: Box) =>
+			Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom)) < CLEAR;
+
+		const lay = () => {
+			const points = moments.map((item) => place(item.querySelector<HTMLElement>('.dot, .spot')!).left);
+			const words = moments.map((item) => place(item.querySelector<HTMLElement>('.moment-body, .aside-text')!));
+			// Each point's height: its dot, or the middle of an aside's words.
+			const heights = moments.map((item, i) => {
+				const dot = item.querySelector<HTMLElement>('.dot');
+				return dot ? place(dot).top : (words[i].top + words[i].bottom) / 2;
+			});
+			// No further either way than the page goes, short of its edge.
+			const frame = timeline.getBoundingClientRect();
+			const page = about.getBoundingClientRect();
+			const edge = Math.max(10, parseFloat(getComputedStyle(about).paddingLeft) / 2);
+			const ends: Record<number, number> = { [-1]: page.left + edge - frame.left, [1]: page.right - edge - frame.left };
+			const sway = frame.width * SWAY;
+
+			const roll = chance(SEED + 1);
+			const stops: Stop[] = [{ x: points[0], y: 0 }];
+			for (let i = 0; i < moments.length; i++) {
+				const [swing, far, early] = [roll(), roll(), roll()];
+				const box = words[i];
+				const x = points[i];
+				const y = heights[i];
+				stops.push({ x, y });
+				const next = i + 1;
+				if (next === moments.length) break;
+				// The side the words leave free, and whether the next point is
+				// back across them, so the path must first come round the foot of
+				// them.
+				const free = (box.left + box.right) / 2 > x ? -1 : 1;
+				const foot = { x: (free > 0 ? box.right : box.left) + free * CLEAR * 1.05, y: box.bottom + CLEAR * 1.05 };
+				const back = (points[next] - foot.x) * free < 0;
+				const until = back ? foot.y : heights[next];
+				if (swing < 0.6 && until - y > 160) {
+					const base = free > 0 ? Math.max(x, back ? x : points[next]) : Math.min(x, back ? x : points[next]);
+					const out = Math.min(sway, Math.abs(ends[free] - base));
+					stops.push({ x: base + free * out * (0.2 + 0.8 * far), y: y + (until - y) * (0.35 + 0.3 * early), base });
+				}
+				if (back) stops.push(foot);
+			}
+
+			// Draw in any swing beside a stretch that comes too near some words,
+			// leaving out the last aside's, which the path ends behind.
+			const last = moments[moments.length - 1];
+			const clear = words.filter((_, i) => !(i === moments.length - 1 && !last.querySelector('.dot')));
+			for (let pass = 0; pass < 16; pass++) {
+				const crowded = new Set<Stop>();
+				curves(stops).forEach((curve, i) => {
+					for (let step = 1; step < 48; step++) {
+						const { x, y } = along(curve, step / 48);
+						if (clear.some((box) => near(x, y, box))) {
+							for (const stop of [stops[i], stops[i + 1]]) if (stop.base !== undefined) crowded.add(stop);
+							break;
+						}
+					}
+				});
+				if (!crowded.size) break;
+				for (const stop of crowded) stop.x = stop.base! + (stop.x - stop.base!) * 0.7;
+			}
+
+			let path = `M${points[0].toFixed(1)} 0`;
+			for (const [, p, q, b] of curves(stops)) {
+				path += `C${[p, q, b].map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')}`;
+			}
+			for (const line of lines) line.setAttribute('d', path);
+		};
 		let queued = false;
 		const draw = () => {
 			queued = false;
 			const box = timeline.getBoundingClientRect();
 			const reach = still ? box.height : Math.min(box.height, Math.max(0, window.innerHeight * 0.62 - box.top));
-			fill.style.height = `${reach}px`;
+			reached.setAttribute('height', String(reach));
 			for (const moment of moments) {
 				if (moment.offsetTop <= reach) moment.classList.add('is-in');
 			}
@@ -1061,6 +1443,20 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		};
 		window.addEventListener('scroll', ask, { passive: true });
 		window.addEventListener('resize', ask);
+		// The points move only when the width does; the path follows any change.
+		let width = -1;
+		const relay = () => {
+			if (timeline.clientWidth !== width) {
+				width = timeline.clientWidth;
+				arrange();
+			}
+			lay();
+		};
+		new ResizeObserver(() => {
+			relay();
+			ask();
+		}).observe(timeline);
+		relay();
 		draw();
 	}
 </script>

@@ -13,22 +13,31 @@ import { SCULPTURE_IDS } from './data/sculptures';
 
 const projects = defineCollection({
 	// The glob loader turns each Markdown file into a collection entry. The
-	// entry id is the filename without its extension, so tidal.md becomes the
-	// slug "tidal" and the route /projects/tidal.
-	loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
+	// entry id is the filename without its extension, so smallcap.md becomes the
+	// slug "smallcap" and the route /projects/smallcap. Only the files at the
+	// top: the folders beside them hold the projects' chapters (see below).
+	loader: glob({ pattern: '*.md', base: './src/content/projects' }),
 
 	// image() resolves a path in frontmatter (relative to the Markdown file)
 	// into an optimised ImageMetadata object, keeping the build-time image
 	// handling we had with the old import.meta.glob approach.
 	schema: ({ image }) =>
 		z.object({
-			index: z.string(), // number shown in the pill, example "03"
+			index: z.string(), // sets the order on the projects page, example "03"
 			year: z.string(), // example "2025"
 			tags: z.array(z.string()), // example ["Coastal", "Web App"]
 			title: z.string(),
 			description: z.string(), // short summary shown on the card
 			image: image().optional(), // cover art; falls back to the placeholder
 			imageAlt: z.string().default(''),
+			// Which part of the cover art the post's wide frame keeps, as a CSS
+			// background-position, example "center 64%".
+			imagePosition: z.string().default('center'),
+			// A line in small type under the post's cover art, naming it.
+			imageCaption: z.string().optional(),
+			// The project's own logo, shown before its title on the projects page
+			// and the post, for a project that has one.
+			logo: image().optional(),
 			publishDate: z.coerce.date().optional(), // used for ordering
 			draft: z.boolean().default(false), // hidden from the index when true
 			// Marks a page whose words are stand-ins, yet to be written: the page
@@ -43,9 +52,23 @@ const projects = defineCollection({
 		}),
 });
 
+const chapters = defineCollection({
+	// A project's write-up grows a chapter at a time. Each chapter is a Markdown
+	// file in a folder named after its project, beside the project's own file:
+	// projects/smallcap/01-idea.md is the first chapter of /projects/smallcap.
+	// Chapters run in filename order and are numbered by it. Sections within a
+	// chapter are ### headings, under the chapter's own title.
+	loader: glob({ pattern: '*/*.md', base: './src/content/projects' }),
+
+	schema: z.object({
+		title: z.string(), // example "Idea"
+		date: z.coerce.date(), // when the chapter was written, shown with it
+	}),
+});
+
 const writing = defineCollection({
 	// Each Markdown file in src/content/writing becomes an article. The filename
-	// is the slug, so reading-the-tide.md is served at /writing/reading-the-tide.
+	// is the slug, so 001.md is served at /writing/001.
 	// The shape mirrors the projects collection so both can use the same Card.
 	loader: glob({ pattern: '**/*.md', base: './src/content/writing' }),
 
@@ -66,4 +89,4 @@ const writing = defineCollection({
 		}),
 });
 
-export const collections = { projects, writing };
+export const collections = { projects, chapters, writing };

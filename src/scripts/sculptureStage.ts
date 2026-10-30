@@ -471,6 +471,9 @@ export class SculptureStage {
 			mesh.castShadow = true;
 			mesh.receiveShadow = true;
 		}
+		// Nothing carved yet: the figure is still wholly inside the stone, so
+		// none of it may show through the broken top of the block.
+		figure.visible = piece.progress > 0;
 		stand.add(figure, block, contact);
 		stand.position.x = index * SPACING;
 		this.scene.add(stand);

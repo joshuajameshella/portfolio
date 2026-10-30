@@ -2,11 +2,12 @@
 // src/pages/writing/[slug].astro
 //
 // Individual writing article. One static page is generated per Markdown file in
-// src/content/writing. Shares the project post's layout and prose styling so the
-// two sections feel of a piece.
+// src/content/writing. It keeps the layout and prose styling the project posts
+// had before they were given chapters (see src/pages/projects/[slug].astro).
 // British English throughout. No em-dashes.
 
 import { getCollection, render } from 'astro:content';
+import Favicon from '../../components/Favicon.astro';
 import Navbar from '../../components/Navbar.astro';
 
 // One route per article. The entry id (the Markdown filename) becomes the slug.
@@ -34,9 +35,7 @@ const meta = [data.year, ...data.tags].join(' • ');
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.ico" sizes="32x32" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<Favicon />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={data.description} />

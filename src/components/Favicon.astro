@@ -1,0 +1,30 @@
+---
+// src/components/Favicon.astro
+//
+// The site's icons, for each page's <head>. The JH monogram in the tab is
+// drawn in the colour opposite the tab's, so it shows on both: dark ink on a
+// light tab bar, light ink on a dark one.
+//
+// The two colours are two fixed files, and a script points the tab at the one
+// for the browser's colour scheme, switching over if the scheme changes while
+// the page is open. One SVG that changed its own colour with a media query
+// went stale: Chrome draws an icon once and keeps that picture for the file's
+// address, so after a visit in dark mode, tabs opened in light mode kept the
+// light ink. A file that is always one colour cannot go stale that way.
+// British English throughout. No em-dashes.
+---
+
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" type="image/svg+xml" href="/favicon-light.svg" data-favicon />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script is:inline>
+	(function () {
+		var icon = document.querySelector('[data-favicon]');
+		var dark = matchMedia('(prefers-color-scheme: dark)');
+		function follow() {
+			icon.setAttribute('href', dark.matches ? '/favicon-dark.svg' : '/favicon-light.svg');
+		}
+		follow();
+		dark.addEventListener('change', follow);
+	})();
+</script>

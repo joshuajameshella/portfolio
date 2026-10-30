@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- The smallcap mark, as in its nav (smallcap-front-end, app/_components/Mark.tsx):
+       a 3×3 field of faint dots (the market) with the bottom-left dot bold
+       (the company), in smallcap's ink. -->
+  <g fill="#1a1613">
+    <g opacity="0.38">
+      <circle cx="4.5" cy="4.5" r="1.6"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="19.5" cy="4.5" r="1.6"/>
+      <circle cx="4.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/>
+      <circle cx="12" cy="19.5" r="1.6"/><circle cx="19.5" cy="19.5" r="1.6"/>
+    </g>
+    <circle cx="4.5" cy="19.5" r="3.6"/>
+  </g>
+</svg>
