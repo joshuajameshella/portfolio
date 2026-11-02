@@ -1,0 +1,391 @@
+---
+// src/pages/prototypes/tree.astro
+//
+// Prototype: a tree growing from a seed. The trunk rises first, boughs break
+// from it part way along as well as at its tip, and each grows on in turn, so
+// the tree fills out the way a real one does: a little at a time, everything
+// building on what came before. The wood thickens as the tree ages, and leaves
+// open last at the ends of the twigs. Click (or press the button) to grow
+// another; each tree is drawn from a seed, so the same seed grows the same
+// tree.
+//
+// The tree is worked out once as a list of branches and leaves, each with the
+// moment it starts to grow, and then drawn on a canvas frame by frame up to the
+// current time. For visitors who prefer reduced motion it is drawn grown.
+// Kept out of the sitemap (astro.config.mjs).
+// British English throughout. No em-dashes.
+
+import Favicon from '../../components/Favicon.astro';
+import Navbar from '../../components/Navbar.astro';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<Favicon />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex" />
+		<title>Tree · joshuajameshell</title>
+	</head>
+	<body>
+		<Navbar />
+
+		<main class="stage">
+			<h1 class="visually-hidden">A tree growing</h1>
+			<canvas class="tree" aria-label="A tree growing from a seed" role="img" data-tree></canvas>
+			<button class="again" type="button" data-again>Grow another</button>
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		background: #f1eee7;
+	}
+
+	body {
+		margin: 0;
+		overflow: hidden;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
+	}
+</style>
+
+<style>
+	.stage {
+		position: relative;
+		height: 100svh;
+		font-family:
+			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+
+	.tree {
+		display: block;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+	}
+
+	.again {
+		position: absolute;
+		bottom: 28px;
+		left: 50%;
+		translate: -50% 0;
+		padding: 9px 18px;
+		border: 1px solid #cfc7b8;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.6);
+		color: #3a332b;
+		font: inherit;
+		font-size: 0.9rem;
+		cursor: pointer;
+		transition: background 0.2s;
+	}
+
+	.again:hover {
+		background: #fff;
+	}
+
+	.again:focus-visible {
+		outline: 2px solid #3a332b;
+		outline-offset: 3px;
+	}
+</style>
+
+<script>
+	type Point = [number, number];
+
+	interface Branch {
+		pts: Point[]; // the branch's path, base first, in tree units (y up)
+		w0: number; // width at the base
+		w1: number; // width at the tip
+		birth: number; // seconds after the seed when it starts to grow
+		dur: number; // seconds it takes to reach full length
+		depth: number; // 0 for the trunk
+	}
+
+	interface Leaf {
+		x: number;
+		y: number;
+		size: number;
+		angle: number;
+		colour: string;
+		birth: number;
+	}
+
+	// How fast wood grows, in tree units a second, and how many times a branch
+	// divides before it ends in leaves.
+	const SPEED = 0.13;
+	const MAX_DEPTH = 8;
+	const SEGMENTS = 9;
+	const LEAF_OPEN = 0.7; // seconds for a leaf to unfold
+
+	const BARK = '#2e241b';
+	const LEAVES = ['#5f7a3a', '#6f8a45', '#4f6b33', '#87a05a', '#3f5a2c', '#9aa864', '#b59a4a'];
+
+	// A small seeded random number generator (mulberry32), so a seed always
+	// grows the same tree.
+	function random(seed: number) {
+		let a = seed >>> 0;
+		return () => {
+			a = (a + 0x6d2b79f5) >>> 0;
+			let t = a;
+			t = Math.imul(t ^ (t >>> 15), t | 1);
+			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	}
+
+	function growTree(seed: number) {
+		const rand = random(seed);
+		const between = (a: number, b: number) => a + (b - a) * rand();
+		const branches: Branch[] = [];
+		const leaves: Leaf[] = [];
+
+		function grow(x: number, y: number, angle: number, length: number, width: number, depth: number, birth: number) {
+			// Walk the branch in short steps, wandering a little and leaning
+			// back towards the light.
+			const pts: Point[] = [[x, y]];
+			const angles = [angle];
+			const step = length / SEGMENTS;
+			let a = angle;
+			for (let i = 0; i < SEGMENTS; i++) {
+				a += between(-0.11, 0.11) + (Math.PI / 2 - a) * 0.03 * (depth > 0 ? 1 : 2);
+				x += Math.cos(a) * step;
+				y += Math.sin(a) * step;
+				pts.push([x, y]);
+				angles.push(a);
+			}
+
+			const w1 = width * (depth >= MAX_DEPTH - 1 ? 0.45 : 0.68);
+			const dur = length / SPEED;
+			branches.push({ pts, w0: width, w1, birth, dur, depth });
+
+			if (depth >= MAX_DEPTH) {
+				// A twig: leaves along its last stretch and at its tip.
+				const count = 3 + Math.floor(rand() * 4);
+				for (let i = 0; i < count; i++) {
+					const at = Math.min(SEGMENTS, Math.floor(between(SEGMENTS * 0.4, SEGMENTS + 1)));
+					const [lx, ly] = pts[at];
+					leaves.push({
+						x: lx + between(-0.012, 0.012),
+						y: ly + between(-0.012, 0.012),
+						size: between(0.011, 0.02),
+						angle: angles[at] + between(-1.2, 1.2),
+						colour: LEAVES[Math.floor(rand() * LEAVES.length)],
+						birth: birth + dur * (at / SEGMENTS) + between(0.1, 1.2),
+					});
+				}
+				return;
+			}
+
+			// Boughs from the tip: two, sometimes three.
+			const forks = rand() < 0.3 ? 3 : 2;
+			const spread = between(0.35, 0.6);
+			for (let i = 0; i < forks; i++) {
+				const side = forks === 2 ? (i === 0 ? -1 : 1) : i - 1;
+				grow(
+					x,
+					y,
+					a + side * spread + between(-0.15, 0.15),
+					length * between(0.68, 0.82),
+					w1 * between(0.78, 0.9),
+					depth + 1,
+					birth + dur
+				);
+			}
+
+			// And now and then one breaking from the side part way along.
+			if (depth < MAX_DEPTH - 2 && rand() < (depth === 0 ? 0.9 : 0.45)) {
+				const at = Math.floor(between(SEGMENTS * 0.45, SEGMENTS * 0.85));
+				const f = at / SEGMENTS;
+				const [bx, by] = pts[at];
+				const side = rand() < 0.5 ? -1 : 1;
+				grow(
+					bx,
+					by,
+					angles[at] + side * between(0.6, 1.0),
+					length * between(0.5, 0.65),
+					(width + (w1 - width) * f) * 0.6,
+					depth + 2,
+					birth + dur * f
+				);
+			}
+		}
+
+		grow(0, 0, Math.PI / 2 + between(-0.06, 0.06), 0.3, 0.05, 0, 0.6);
+
+		// The extent of the grown tree, so it can be fitted to the window.
+		let minX = 0, maxX = 0, maxY = 0;
+		for (const b of branches)
+			for (const [px, py] of b.pts) {
+				minX = Math.min(minX, px);
+				maxX = Math.max(maxX, px);
+				maxY = Math.max(maxY, py);
+			}
+		for (const l of leaves) {
+			minX = Math.min(minX, l.x - l.size);
+			maxX = Math.max(maxX, l.x + l.size);
+			maxY = Math.max(maxY, l.y + l.size);
+		}
+
+		const end = Math.max(
+			...branches.map((b) => b.birth + b.dur),
+			...leaves.map((l) => l.birth + LEAF_OPEN)
+		);
+		return { branches, leaves, minX, maxX, maxY, end };
+	}
+
+	const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+	const clamp = (t: number) => Math.min(1, Math.max(0, t));
+
+	const canvas = document.querySelector<HTMLCanvasElement>('[data-tree]')!;
+	const again = document.querySelector<HTMLButtonElement>('[data-again]')!;
+	const context = canvas.getContext('2d')!;
+	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	let tree = growTree(Math.floor(Math.random() * 2 ** 32));
+	let started = performance.now();
+	let frame = 0;
+
+	function draw(time: number) {
+		const dpr = window.devicePixelRatio || 1;
+		const width = canvas.clientWidth;
+		const height = canvas.clientHeight;
+		if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+			canvas.width = Math.round(width * dpr);
+			canvas.height = Math.round(height * dpr);
+		}
+		context.setTransform(dpr, 0, 0, dpr, 0, 0);
+		context.clearRect(0, 0, width, height);
+
+		// Fit the grown tree between the navbar and the button, standing on a
+		// ground line. It is centred on its crown rather than its trunk, since a
+		// tree that leans one way would otherwise sit off to the side.
+		const ground = height - 96;
+		const room = ground - 140;
+		const span = tree.maxX - tree.minX;
+		const scale = Math.min(room / tree.maxY, (width - 48) / span);
+		const left = (width - span * scale) / 2 - tree.minX * scale;
+		const toX = (x: number) => left + x * scale;
+		const toY = (y: number) => ground - y * scale;
+		const crown = toX((tree.minX + tree.maxX) / 2);
+
+		// Ground and the shadow the canopy casts, which deepens as it fills.
+		const age = clamp(time / tree.end);
+		context.fillStyle = `rgb(60 48 34 / ${0.05 + 0.1 * ease(age)})`;
+		context.beginPath();
+		context.ellipse(crown, ground + 3, span * scale * (0.08 + 0.3 * ease(age)), 7, 0, 0, Math.PI * 2);
+		context.fill();
+		context.strokeStyle = 'rgb(60 48 34 / 0.18)';
+		context.lineWidth = 1;
+		context.beginPath();
+		context.moveTo(crown - Math.min(width * 0.4, 420), ground + 0.5);
+		context.lineTo(crown + Math.min(width * 0.4, 420), ground + 0.5);
+		context.stroke();
+
+		// The seed, until the trunk has hidden it.
+		if (time < 1.2) {
+			context.fillStyle = `rgb(46 36 27 / ${1 - clamp((time - 0.6) / 0.6)})`;
+			context.beginPath();
+			context.ellipse(toX(0), ground - 3, 4, 3, 0, 0, Math.PI * 2);
+			context.fill();
+		}
+
+		// Wood thickens as the tree ages, not only as it lengthens.
+		const girth = 0.35 + 0.65 * ease(age);
+
+		// Nothing is drawn below the ground, so the trunk's rounded foot does
+		// not show beneath it.
+		context.save();
+		context.beginPath();
+		context.rect(0, 0, width, ground);
+		context.clip();
+
+		// The foot of the trunk spreads into its roots as it thickens.
+		const trunk = tree.branches[0];
+		if (time > trunk.birth) {
+			const half = (trunk.w0 * girth * scale) / 2;
+			const flare = half * (1 + 1.4 * ease(age));
+			const rise = half * 2;
+			const foot = toX(0);
+			context.fillStyle = BARK;
+			context.beginPath();
+			context.moveTo(foot - flare, ground);
+			context.quadraticCurveTo(foot - half, ground - half * 0.4, foot - half, ground - rise);
+			context.lineTo(foot + half, ground - rise);
+			context.quadraticCurveTo(foot + half, ground - half * 0.4, foot + flare, ground);
+			context.closePath();
+			context.fill();
+		}
+		context.lineCap = 'round';
+		context.strokeStyle = BARK;
+		for (const b of tree.branches) {
+			const grown = clamp((time - b.birth) / b.dur);
+			if (grown <= 0) continue;
+			const reach = grown * SEGMENTS;
+			for (let i = 0; i < SEGMENTS && i < reach; i++) {
+				const [x0, y0] = b.pts[i];
+				const [x1, y1] = b.pts[i + 1];
+				const part = Math.min(1, reach - i);
+				context.lineWidth = Math.max(0.6, (b.w0 + (b.w1 - b.w0) * (i / SEGMENTS)) * girth * scale);
+				context.beginPath();
+				context.moveTo(toX(x0), toY(y0));
+				context.lineTo(toX(x0 + (x1 - x0) * part), toY(y0 + (y1 - y0) * part));
+				context.stroke();
+			}
+		}
+		context.restore();
+
+		for (const l of tree.leaves) {
+			const open = clamp((time - l.birth) / LEAF_OPEN);
+			if (open <= 0) continue;
+			const r = l.size * scale * ease(open);
+			context.save();
+			context.translate(toX(l.x), toY(l.y));
+			context.rotate(-l.angle);
+			context.globalAlpha = 0.82;
+			context.fillStyle = l.colour;
+			context.beginPath();
+			context.ellipse(r, 0, r, r * 0.5, 0, 0, Math.PI * 2);
+			context.fill();
+			context.restore();
+		}
+	}
+
+	function tick(now: number) {
+		const time = (now - started) / 1000;
+		draw(time);
+		frame = time < tree.end ? requestAnimationFrame(tick) : 0;
+	}
+
+	function plant() {
+		cancelAnimationFrame(frame);
+		tree = growTree(Math.floor(Math.random() * 2 ** 32));
+		started = performance.now();
+		if (still.matches) draw(tree.end);
+		else frame = requestAnimationFrame(tick);
+	}
+
+	canvas.addEventListener('click', plant);
+	again.addEventListener('click', plant);
+
+	// Redraw on resize; while growing, the next frame does it anyway.
+	window.addEventListener('resize', () => {
+		if (!frame) draw(still.matches ? tree.end : (performance.now() - started) / 1000);
+	});
+
+	if (still.matches) draw(tree.end);
+	else frame = requestAnimationFrame(tick);
+</script>

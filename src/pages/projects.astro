@@ -11,6 +11,7 @@
 // British English throughout. No em-dashes.
 
 import { getCollection } from 'astro:content';
+import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import SculptureCarousel from '../components/SculptureCarousel.astro';
 import { SCULPTURES } from '../data/sculptures';
@@ -30,9 +31,7 @@ const sculptureFor = (name: string | undefined, position: number) =>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.ico" sizes="32x32" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<Favicon />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="Projects by Josh Hellawell, each a statue still coming out of its block of marble." />
@@ -54,6 +53,7 @@ const sculptureFor = (name: string | undefined, position: number) =>
 				projects={projects.map((project, position) => ({
 					id: project.id,
 					title: project.data.title,
+					logo: project.data.logo,
 					description: project.data.description,
 					href: `/projects/${project.id}`,
 					sculpture: sculptureFor(project.data.sculpture, position),

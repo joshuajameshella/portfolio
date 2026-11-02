@@ -12,6 +12,7 @@
 
 import { getImage } from 'astro:assets';
 import Intro from '../components/Intro.astro';
+import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import PaintingField from '../components/PaintingField.astro';
 import { PAINTINGS, PAINTINGS_TALL, type Painting } from '../data/paintings';
@@ -34,9 +35,7 @@ const tall = await sized(PAINTINGS_TALL, 1200, 760);
 <html lang="en" class="home">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.ico" sizes="32x32" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<Favicon />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta

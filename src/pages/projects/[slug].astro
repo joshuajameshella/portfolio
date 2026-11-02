@@ -1,44 +1,89 @@
 ---
 // src/pages/projects/[slug].astro
 //
-// Individual project post. One static page is generated per project from the
-// shared data in src/data/projects.ts, so every card on the index links to a
-// real page here. Mirrors the document structure of the other pages (cream
-// background plus floating navbar).
+// Individual project post. One static page is generated per project in
+// src/content/projects, so every statue on the index links to a real page.
+// A project's write-up grows a chapter at a time (the chapters collection in
+// src/content.config.ts): the chapters run down the page in order, listed in
+// a rail on the left that marks the one being read. On a narrow screen the
+// list sits above the first chapter instead. The way back to the projects is
+// a pill in line with the navbar, made to match it.
+//
+// Set for long reading: Source Serif 4 for the text, at a comfortable size
+// and measure, with Cormorant Garamond for the titles, as on the projects
+// page.
 // British English throughout. No em-dashes.
 
 import { getCollection, render } from 'astro:content';
+import { getImage } from 'astro:assets';
+import Favicon from '../../components/Favicon.astro';
 import Navbar from '../../components/Navbar.astro';
 
 // One route per project. The entry id (the Markdown filename) becomes the slug,
-// so tidal.md is served at /projects/tidal.
+// so smallcap.md is served at /projects/smallcap.
 export async function getStaticPaths() {
 	const projects = await getCollection('projects');
+	const chapters = await getCollection('chapters');
 	return projects.map((project) => ({
 		params: { slug: project.id },
-		props: { project },
+		props: {
+			project,
+			// The files in the folder named after the project, in filename order.
+			chapters: chapters
+				.filter((chapter) => chapter.id.startsWith(`${project.id}/`))
+				.sort((a, b) => a.id.localeCompare(b.id)),
+		},
 	}));
 }
 
-const { project } = Astro.props;
+const { project, chapters } = Astro.props;
 const { data } = project;
 
-// Render the Markdown body to a <Content /> component.
+// The project's own Markdown body, for a project yet to have chapters.
 const { Content } = await render(project);
 
-const image = data.image?.src;
-const hasImage = Boolean(image);
+const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-// Year and tags joined with bullet separators, matching the card meta line.
-const meta = [data.year, ...data.tags].join(' • ');
+// Each chapter numbered in order ("01", "02", ...), with an anchor named after
+// its file (01-idea) for the rail to link to.
+// Its sections, for the rail, are numbered as the markers beside them are
+// (see the styles): the chapter's own title heads the first, then each ## or
+// ### heading in it, so 1.1, 1.2, ...
+const parts = await Promise.all(
+	chapters.map(async (chapter, i) => {
+		const anchor = chapter.id.slice(project.id.length + 1);
+		const { Content, headings } = await render(chapter);
+		const sections = [
+			{ slug: anchor, text: chapter.data.title },
+			...headings.filter((heading) => heading.depth === 2 || heading.depth === 3),
+		];
+		return {
+			anchor,
+			number: String(i + 1).padStart(2, '0'),
+			title: chapter.data.title,
+			date: chapter.data.date,
+			Content,
+			sections: sections.map((section, j) => ({
+				slug: section.slug,
+				text: section.text,
+				number: `${i + 1}.${j + 1}`,
+			})),
+		};
+	})
+);
+const hasRail = parts.length > 0;
+
+// The cover art can be a large painting, so a web-sized copy is made, wide
+// enough to fill the column at 2x.
+const image = data.image ? (await getImage({ src: data.image, width: 1600, format: 'webp' })).src : undefined;
+const hasImage = Boolean(image);
 ---
 
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="/favicon.ico" sizes="32x32" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<Favicon />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={data.description} />
@@ -46,22 +91,24 @@ const meta = [data.year, ...data.tags].join(' • ');
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
 			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..600&display=swap"
 		/>
 		<title>{data.title} · joshuajameshell</title>
 	</head>
 	<body>
 		<Navbar />
 
-		<main id="main-content" class="post">
+		{/* In line with the navbar, and lined up with the left edge of the page
+		    below it. */}
+		<div class:list={['back-row', { 'has-rail': hasRail }]}>
 			<a class="back" href="/projects">
 				<svg
 					viewBox="0 0 24 24"
-					width="16"
-					height="16"
+					width="18"
+					height="18"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2"
+					stroke-width="1.8"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"
@@ -69,86 +116,517 @@ const meta = [data.year, ...data.tags].join(' • ');
 					<path d="M19 12H5" />
 					<path d="m11 18-6-6 6-6" />
 				</svg>
-				<span>All projects</span>
+				<span class="back-label">All projects</span>
 			</a>
+		</div>
 
-			{
-				data.placeholder && (
-					<aside class="notice" role="note">
-						<span class="notice-tag">Placeholder</span>
-						<p>
-							This project hasn’t been written up yet. The title, summary and text below are
-							stand-ins, and will be replaced with the real thing soon.
-						</p>
-					</aside>
-				)
-			}
-
+		<main id="main-content" class:list={['post', { 'has-rail': hasRail }]}>
 			<header class="head">
-				<span class="num">{data.index}</span>
-				<p class="meta">{meta}</p>
-				<h1 class="title">{data.title}</h1>
+				{
+					data.placeholder && (
+						<aside class="notice" role="note">
+							<span class="notice-tag">Placeholder</span>
+							<p>
+								This project hasn’t been written up yet. The title, summary and text below are
+								stand-ins, and will be replaced with the real thing soon.
+							</p>
+						</aside>
+					)
+				}
+
+				<h1 class="title">
+					{data.logo && (
+						<img class="logo" src={data.logo.src} width={data.logo.width} height={data.logo.height} alt="" />
+					)}
+					{data.title}
+				</h1>
 				<p class="lede">{data.description}</p>
 			</header>
 
-			<div
-				class={hasImage ? 'hero' : 'hero placeholder'}
-				style={hasImage ? `background-image: url('${image}')` : undefined}
-				role={hasImage ? 'img' : undefined}
-				aria-label={hasImage ? data.imageAlt : undefined}
-			>
+			<figure class="hero-figure">
+				<div
+					class={hasImage ? 'hero' : 'hero placeholder'}
+					style={hasImage ? `background-image: url('${image}'); background-position: ${data.imagePosition}` : undefined}
+					role={hasImage ? 'img' : undefined}
+					aria-label={hasImage ? data.imageAlt : undefined}
+				>
+					{
+						!hasImage && (
+							<div class="shapes" aria-hidden="true">
+								<span class="shape sq" />
+								<span class="shape ring" />
+								<span class="shape dot" />
+							</div>
+						)
+					}
+				</div>
+				{hasImage && data.imageCaption && <figcaption class="caption">{data.imageCaption}</figcaption>}
+			</figure>
+
+			{
+				hasRail && (
+					<nav class="rail" aria-label="Chapters">
+						<p class="rail-label">Chapters</p>
+						<ol class="toc">
+							{parts.map((part, i) => (
+								<li class="toc-chapter">
+									<a
+										class="toc-chapter-link"
+										href={`#${part.anchor}`}
+										aria-current={i === 0 ? 'true' : undefined}
+										data-toc-chapter
+									>
+										<span class="toc-title">
+											<span class="toc-number">{part.number}:</span> {part.title}
+										</span>
+										<time class="toc-date" datetime={part.date.toISOString().slice(0, 10)}>
+											{shortDate.format(part.date)}
+										</time>
+									</a>
+									<ol class="toc-sections">
+										{part.sections.map((section, j) => (
+											<li>
+												<a
+													class="toc-section-link"
+													href={`#${section.slug}`}
+													aria-current={i === 0 && j === 0 ? 'true' : undefined}
+													data-toc-section
+													data-chapter={i}
+												>
+													<span class="toc-section-number">{section.number}</span>
+													<span>{section.text}</span>
+												</a>
+											</li>
+										))}
+									</ol>
+								</li>
+							))}
+						</ol>
+					</nav>
+				)
+			}
+
+			<div class="body">
+				<div class="prose">
+					<Content />
+				</div>
+
 				{
-					!hasImage && (
-						<div class="shapes" aria-hidden="true">
-							<span class="shape sq" />
-							<span class="shape ring" />
-							<span class="shape dot" />
-						</div>
-					)
+					parts.map((part) => (
+						<section class="chapter" id={part.anchor} aria-labelledby={`${part.anchor}-title`}>
+							<header class="chapter-head">
+								<p class="chapter-meta">
+									Chapter {part.number}
+									<span aria-hidden="true">·</span>
+									<time datetime={part.date.toISOString().slice(0, 10)}>{longDate.format(part.date)}</time>
+								</p>
+								<h2 class="chapter-title" id={`${part.anchor}-title`}>
+									{part.title}
+								</h2>
+							</header>
+							<div class="prose">
+								<part.Content />
+							</div>
+						</section>
+					))
 				}
 			</div>
-
-			<article class="body">
-				<Content />
-			</article>
 		</main>
+
+		{/* A chapter's pictures, such as its charts, open in here, full screen
+		    and zoomable. */}
+		<dialog class="zoom" aria-label="Enlarged picture" data-zoom>
+			<div class="zoom-stage" data-zoom-stage>
+				<img class="zoom-image" alt="" draggable="false" data-zoom-image />
+			</div>
+			<div class="zoom-tools">
+				<button class="zoom-button" type="button" aria-label="Zoom out" data-zoom-out>
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+						<path d="M5 12h14" />
+					</svg>
+				</button>
+				<button class="zoom-button" type="button" aria-label="Zoom in" data-zoom-in>
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+						<path d="M5 12h14" />
+						<path d="M12 5v14" />
+					</svg>
+				</button>
+				<button class="zoom-button" type="button" aria-label="Close" data-zoom-close>
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+						<path d="M18 6 6 18" />
+						<path d="m6 6 12 12" />
+					</svg>
+				</button>
+			</div>
+			<p class="zoom-hint">Scroll, pinch or double-click to zoom, and drag to look around</p>
+		</dialog>
 	</body>
 </html>
+
+<script>
+	// Marks where the reader is in the rail: the section whose heading has
+	// most recently passed a line a third of the way down the window (or the
+	// last, once the page has been read to the end), and the chapter it is in.
+	// Only that chapter's sections are shown, and the section is set in bold.
+	const chapterLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-chapter]')];
+	const sectionLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-section]')];
+	const sections = sectionLinks.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+
+	const mark = (link: HTMLAnchorElement, current: boolean) => {
+		if (current) link.setAttribute('aria-current', 'true');
+		else link.removeAttribute('aria-current');
+	};
+
+	if (sectionLinks.length) {
+		let queued = false;
+		const update = () => {
+			queued = false;
+			let current = 0;
+			sections.forEach((section, i) => {
+				if (section && section.getBoundingClientRect().top <= innerHeight / 3) current = i;
+			});
+			if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = sections.length - 1;
+			const chapter = Number(sectionLinks[current].dataset.chapter);
+			sectionLinks.forEach((link, i) => mark(link, i === current));
+			chapterLinks.forEach((link, i) => mark(link, i === chapter));
+		};
+		const queue = () => {
+			if (queued) return;
+			queued = true;
+			requestAnimationFrame(update);
+		};
+		addEventListener('scroll', queue, { passive: true });
+		addEventListener('resize', queue);
+		update();
+	}
+</script>
+
+<script>
+	// Opens a picture in the text, such as a chart, full screen. It starts
+	// fitted to the window and can be zoomed with the scroll wheel or trackpad,
+	// a pinch, a double-click or double-tap, the buttons, or the + and - keys,
+	// and dragged (or moved with the arrow keys) once zoomed. Escape, the close
+	// button or a click beside the picture closes it.
+	const dialog = document.querySelector<HTMLDialogElement>('[data-zoom]');
+	const stage = document.querySelector<HTMLElement>('[data-zoom-stage]');
+	const view = document.querySelector<HTMLImageElement>('[data-zoom-image]');
+
+	if (dialog && stage && view) {
+		const MAX = 6; // times the fitted size
+		const MARGIN = 32; // CSS pixels around the fitted picture
+		let scale = 1;
+		let x = 0;
+		let y = 0;
+		let fitWidth = 0;
+		let fitHeight = 0;
+
+		// Keeps the picture centred while it is smaller than the window, and
+		// its edges from being dragged inside the window once it is larger.
+		const apply = () => {
+			const width = fitWidth * scale;
+			const height = fitHeight * scale;
+			const { clientWidth, clientHeight } = stage;
+			x = width <= clientWidth ? (clientWidth - width) / 2 : Math.min(0, Math.max(clientWidth - width, x));
+			y = height <= clientHeight ? (clientHeight - height) / 2 : Math.min(0, Math.max(clientHeight - height, y));
+			view.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+			stage.classList.toggle('is-zoomed', scale > 1);
+		};
+
+		const fit = () => {
+			const ratio = view.naturalWidth / view.naturalHeight || 1;
+			fitWidth = Math.min(stage.clientWidth - MARGIN * 2, (stage.clientHeight - MARGIN * 2) * ratio);
+			fitHeight = fitWidth / ratio;
+			view.style.width = `${fitWidth}px`;
+			view.style.height = `${fitHeight}px`;
+			scale = 1;
+			apply();
+		};
+
+		// Zooms about a point on the stage, so what is under it stays put.
+		const zoomTo = (next: number, px = stage.clientWidth / 2, py = stage.clientHeight / 2) => {
+			next = Math.min(MAX, Math.max(1, next));
+			x = px - ((px - x) * next) / scale;
+			y = py - ((py - y) * next) / scale;
+			scale = next;
+			apply();
+		};
+
+		const open = (image: HTMLImageElement) => {
+			view.src = image.currentSrc || image.src;
+			view.alt = image.alt;
+			document.documentElement.classList.add('is-zooming');
+			dialog.showModal();
+			view.decode().then(fit, fit);
+		};
+
+		dialog.addEventListener('close', () => {
+			document.documentElement.classList.remove('is-zooming');
+		});
+
+		for (const image of document.querySelectorAll<HTMLImageElement>('.prose img')) {
+			image.tabIndex = 0;
+			image.setAttribute('role', 'button');
+			image.setAttribute('aria-haspopup', 'dialog');
+			image.addEventListener('click', () => open(image));
+			image.addEventListener('keydown', (event) => {
+				if (event.key !== 'Enter' && event.key !== ' ') return;
+				event.preventDefault();
+				open(image);
+			});
+		}
+
+		const point = (event: { clientX: number; clientY: number }) => {
+			const box = stage.getBoundingClientRect();
+			return { x: event.clientX - box.left, y: event.clientY - box.top };
+		};
+
+		stage.addEventListener(
+			'wheel',
+			(event) => {
+				event.preventDefault();
+				const { x: px, y: py } = point(event);
+				// A trackpad pinch arrives as a small wheel delta with ctrlKey set.
+				zoomTo(scale * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)), px, py);
+			},
+			{ passive: false }
+		);
+
+		// Dragging with one pointer, pinching with two.
+		const pointers = new Map<number, { x: number; y: number }>();
+		let start = { x: 0, y: 0 };
+		let moved = false;
+		let pinch: { distance: number; scale: number } | null = null;
+		let lastTap = 0;
+		// Whether the press began on the picture. Taken before the stage
+		// captures the pointer, after which events are aimed at the stage.
+		let onPicture = false;
+
+		stage.addEventListener('pointerdown', (event) => {
+			if (pointers.size === 0) onPicture = event.target === view;
+			stage.setPointerCapture(event.pointerId);
+			pointers.set(event.pointerId, point(event));
+			if (pointers.size === 1) {
+				start = point(event);
+				moved = false;
+			} else if (pointers.size === 2) {
+				const [a, b] = [...pointers.values()];
+				pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale };
+				moved = true;
+			}
+		});
+
+		stage.addEventListener('pointermove', (event) => {
+			const last = pointers.get(event.pointerId);
+			if (!last) return;
+			const now = point(event);
+			pointers.set(event.pointerId, now);
+			if (pinch && pointers.size === 2) {
+				const [a, b] = [...pointers.values()];
+				zoomTo((pinch.scale * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.distance, (a.x + b.x) / 2, (a.y + b.y) / 2);
+				return;
+			}
+			if (Math.hypot(now.x - start.x, now.y - start.y) > 6) moved = true;
+			if (scale > 1) {
+				x += now.x - last.x;
+				y += now.y - last.y;
+				apply();
+			}
+		});
+
+		const lift = (event: PointerEvent) => {
+			pointers.delete(event.pointerId);
+			if (pointers.size < 2) pinch = null;
+		};
+
+		stage.addEventListener('pointerup', (event) => {
+			const tapped = !moved && pointers.size === 1;
+			lift(event);
+			if (!tapped) return;
+			if (onPicture) {
+				// A second tap on the picture soon after the first toggles the zoom.
+				const now = performance.now();
+				if (now - lastTap < 320) {
+					const { x: px, y: py } = point(event);
+					if (scale > 1) zoomTo(1);
+					else zoomTo(2.5, px, py);
+					lastTap = 0;
+				} else {
+					lastTap = now;
+				}
+			} else if (scale === 1) {
+				dialog.close();
+			}
+		});
+
+		stage.addEventListener('pointercancel', lift);
+
+		dialog.querySelector('[data-zoom-in]')?.addEventListener('click', () => zoomTo(scale * 1.5));
+		dialog.querySelector('[data-zoom-out]')?.addEventListener('click', () => zoomTo(scale / 1.5));
+		dialog.querySelector('[data-zoom-close]')?.addEventListener('click', () => dialog.close());
+
+		dialog.addEventListener('keydown', (event) => {
+			const step = 80;
+			if (event.key === '+' || event.key === '=') zoomTo(scale * 1.5);
+			else if (event.key === '-') zoomTo(scale / 1.5);
+			else if (event.key === '0') zoomTo(1);
+			else if (event.key === 'ArrowLeft') x += step;
+			else if (event.key === 'ArrowRight') x -= step;
+			else if (event.key === 'ArrowUp') y += step;
+			else if (event.key === 'ArrowDown') y -= step;
+			else return;
+			event.preventDefault();
+			apply();
+		});
+
+		addEventListener('resize', () => {
+			if (dialog.open) fit();
+		});
+	}
+</script>
 
 <style is:global>
 	html,
 	body {
 		background: #f1eee7;
 	}
+
+	body {
+		margin: 0;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+		}
+	}
+
+	/* The page stays still behind an enlarged picture. */
+	html.is-zooming {
+		overflow: hidden;
+	}
 </style>
 
 <style>
-	.post {
-		/* Clear the fixed navbar (top: 24px) and keep the column readable. */
-		max-width: 760px;
-		margin: 0 auto;
-		padding: 140px 24px 96px;
-		color: #1f4e8c;
-		font-family:
-			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	/* ---- Tokens ------------------------------------------------------------- */
+	.post,
+	.back-row {
+		--ink: #2a2521; /* titles: the warm near-black of the projects page */
+		--copy: #4b443c; /* running text, lighter than the titles */
+		--muted: #71685d; /* dates and labels */
+		--rule: rgba(42, 37, 33, 0.14);
+		--display: 'Cormorant Garamond', Cormorant, Garamond, 'Iowan Old Style', Georgia, serif;
+		--serif: 'Source Serif 4', 'Source Serif Pro', 'Iowan Old Style', Georgia, serif;
+		--sans: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+		/* The page: the rail, a gap, and a column of text about 70 characters
+		   wide at the body size. */
+		--rail: 13rem;
+		--gap: 5rem;
+		--column: 42.5rem;
+		--page: var(--column);
+		--gutter: 24px;
 	}
 
-	/* Back link to the index. */
+	@media (min-width: 1080px) {
+		.has-rail {
+			--page: calc(var(--rail) + var(--gap) + var(--column));
+		}
+	}
+
+	/* ---- Back to the projects ----------------------------------------------
+	   A row fixed at the navbar's height, as wide as the page, so the pill
+	   lines up with the page's left edge. The row lets clicks through; only
+	   the pill takes them. */
+	.back-row {
+		position: fixed;
+		top: 30px; /* the navbar's --top */
+		left: 0;
+		right: 0;
+		z-index: 999;
+		box-sizing: border-box;
+		max-width: calc(var(--page) + var(--gutter) * 2);
+		margin: 0 auto;
+		padding: 0 var(--gutter);
+		pointer-events: none;
+	}
+
+	/* Made like the navbar's pill: white, the same height, corners and shadow,
+	   and the navbar's type. */
 	.back {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		margin-bottom: 32px;
-		font-size: 0.82rem;
+		gap: 10px;
+		box-sizing: border-box;
+		height: 51px;
+		padding: 0 20px 0 16px;
+		border-radius: 12px;
+		background: var(--glass-bg-solid);
+		box-shadow: var(--nav-shadow);
+		font-family: var(--sans);
+		font-size: 1rem;
 		font-weight: 500;
-		letter-spacing: 0.02em;
+		letter-spacing: -0.005em;
+		color: var(--text);
 		text-decoration: none;
-		color: #615a51;
-		transition: color 0.18s ease;
+		pointer-events: auto;
 	}
 
-	.back:hover {
-		color: #1f4e8c;
+	.back svg {
+		flex: none;
+		transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.back:hover svg {
+		transform: translateX(-3px);
+	}
+
+	.back:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 3px;
+	}
+
+	/* ---- Layout -------------------------------------------------------------- */
+	.post {
+		display: grid;
+		grid-template-columns: minmax(0, var(--column));
+		grid-template-areas:
+			'head'
+			'hero'
+			'body';
+		justify-content: center;
+		box-sizing: border-box;
+		max-width: calc(var(--page) + var(--gutter) * 2);
+		margin: 0 auto;
+		padding: 156px var(--gutter) 160px;
+		color: var(--copy);
+	}
+
+	/* A narrow screen: the chapter list sits between the picture and the
+	   first chapter. */
+	.post.has-rail {
+		grid-template-areas:
+			'head'
+			'hero'
+			'rail'
+			'body';
+	}
+
+	/* A wide one: the list in a rail down the left, staying in view. */
+	@media (min-width: 1080px) {
+		.post.has-rail {
+			grid-template-columns: var(--rail) minmax(0, var(--column));
+			grid-template-rows: auto auto 1fr;
+			grid-template-areas:
+				'rail head'
+				'rail hero'
+				'rail body';
+			column-gap: var(--gap);
+		}
+	}
+
+	/* ---- Header -------------------------------------------------------------- */
+	.head {
+		grid-area: head;
 	}
 
 	/* Tells visitors that the words on the page are stand-ins. */
@@ -156,11 +634,12 @@ const meta = [data.year, ...data.tags].join(' • ');
 		display: flex;
 		align-items: baseline;
 		gap: 12px;
-		margin-bottom: 36px;
+		margin-bottom: 40px;
 		padding: 14px 18px;
 		border: 1px dashed rgba(138, 109, 59, 0.55);
 		border-radius: 10px;
 		background: rgba(255, 250, 238, 0.7);
+		font-family: var(--sans);
 		font-size: 0.88rem;
 		line-height: 1.55;
 		color: #5c4a2e;
@@ -182,83 +661,66 @@ const meta = [data.year, ...data.tags].join(' • ');
 		color: #fff8e8;
 	}
 
-	@media (max-width: 560px) {
-		.notice {
-			flex-direction: column;
-			gap: 8px;
-		}
-	}
-
-	.head {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 14px;
-		margin-bottom: 36px;
-	}
-
-	/* Number pill, matching the card. */
-	.num {
-		padding: 4px 12px;
-		border: 1px solid #c3d2e6;
-		border-radius: 999px;
-		font-size: 0.78rem;
-		font-weight: 500;
-		line-height: 1;
-	}
-
-	.meta {
-		margin: 0;
-		font-size: 0.82rem;
-		letter-spacing: 0.04em;
-	}
-
 	.title {
 		margin: 0;
-		font-family:
-			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-			'Times New Roman', serif;
-		font-size: 2.6rem;
+		font-family: var(--display);
+		font-size: clamp(2.8rem, 1.9rem + 2.6vw, 4.2rem);
 		font-weight: 500;
-		line-height: 1.1;
-		color: #14141a;
+		line-height: 0.95;
+		letter-spacing: -0.01em;
+		color: var(--ink);
+	}
+
+	/* The project's logo, sat on the line of the title and about as tall as
+	   its capitals. */
+	.logo {
+		width: auto;
+		height: 0.75em;
+		margin-right: 0.22em;
+		vertical-align: baseline;
 	}
 
 	.lede {
-		margin: 0;
-		max-width: 56ch;
-		font-size: 1.05rem;
-		line-height: 1.6;
-		color: #615a51;
+		margin: 16px 0 0;
+		font-family: var(--display);
+		font-size: clamp(1.25rem, 1.1rem + 0.45vw, 1.5rem);
+		font-style: italic;
+		font-weight: 500;
+		line-height: 1.3;
+		color: #5b5249;
+		text-wrap: balance;
 	}
 
-	/* Hero media: a wide banner echoing the card's media frame. */
+	/* ---- Hero ------------------------------------------------------------------ */
+	.hero-figure {
+		grid-area: hero;
+		margin: 48px 0 0;
+	}
+
 	.hero {
 		position: relative;
-		height: 360px;
-		margin-bottom: 44px;
-		border-radius: 18px;
+		aspect-ratio: 16 / 9;
+		border-radius: 14px;
 		background-size: cover;
 		background-position: center;
-		box-shadow: 0 18px 40px rgba(20, 36, 68, 0.1);
+		box-shadow: 0 18px 40px rgba(42, 37, 33, 0.12);
 		overflow: hidden;
 	}
 
-	/* Placeholder gradient and shapes, identical in spirit to the card. */
+	/* Names the picture, in small type under it. */
+	.caption {
+		margin-top: 12px;
+		font-family: var(--sans);
+		font-size: 0.75rem;
+		line-height: 1.5;
+		color: var(--muted);
+	}
+
+	/* Placeholder gradient and shapes, for a project with no picture yet. */
 	.placeholder {
 		background:
-			radial-gradient(
-				120% 120% at 18% 12%,
-				rgba(15, 39, 71, 0) 38%,
-				rgba(15, 39, 71, 0.5) 100%
-			),
-			linear-gradient(
-				135deg,
-				#11294a 0%,
-				#1f4e8c 42%,
-				#c66a2e 80%,
-				#e0902f 100%
-			);
+			radial-gradient(120% 120% at 18% 12%, rgba(15, 39, 71, 0) 38%, rgba(15, 39, 71, 0.5) 100%),
+			linear-gradient(135deg, #11294a 0%, #1f4e8c 42%, #c66a2e 80%, #e0902f 100%);
 	}
 
 	.shapes {
@@ -281,7 +743,6 @@ const meta = [data.year, ...data.tags].join(' • ');
 	}
 
 	.shape.ring {
-		background: transparent;
 		border: 3px solid #fff;
 		border-radius: 999px;
 	}
@@ -291,89 +752,488 @@ const meta = [data.year, ...data.tags].join(' • ');
 		border-radius: 999px;
 	}
 
-	/* Body copy. The Markdown is injected via <Content />, so these elements do
-	   not carry Astro's scoping attribute: target them with :global() under the
-	   scoped .body wrapper. */
-	.body :global(p) {
-		margin: 0 0 20px;
-		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
-		font-weight: 400;
-		font-size: 1.05rem;
-		line-height: 1.75;
-		color: #3c3c44;
+	/* ---- Chapter list -------------------------------------------------------- */
+	.rail {
+		grid-area: rail;
+		margin-top: 48px;
+		padding: 20px 20px 12px;
+		border: 1px solid var(--rule);
+		border-radius: 12px;
 	}
 
-	.body :global(h2) {
-		margin: 40px 0 14px;
-		font-family:
-			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-			'Times New Roman', serif;
-		font-size: 1.4rem;
+	@media (min-width: 1080px) {
+		.rail {
+			position: sticky;
+			top: 156px;
+			align-self: start;
+			margin-top: 0;
+			padding: 0;
+			border: 0;
+		}
+	}
+
+	.rail-label {
+		margin: 0 0 12px;
+		font-family: var(--sans);
+		font-size: 0.72rem;
 		font-weight: 600;
-		line-height: 1.25;
-		color: #14141a;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--muted);
 	}
 
-	.body :global(h3) {
-		margin: 32px 0 12px;
-		font-family:
-			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
-			'Times New Roman', serif;
-		font-size: 1.15rem;
+	.toc {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Each chapter has a rule down its left, darker for the one being read. */
+	.toc-chapter {
+		border-left: 2px solid var(--rule);
+		transition: border-color 0.18s ease;
+	}
+
+	.toc-chapter:has(> [aria-current='true']) {
+		border-left-color: var(--ink);
+	}
+
+	.toc a {
+		text-decoration: none;
+		color: var(--muted);
+		transition: color 0.18s ease;
+	}
+
+	.toc a:hover,
+	.toc a[aria-current='true'] {
+		color: var(--ink);
+	}
+
+	.toc a:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+
+	.toc-chapter-link {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		padding: 9px 0 9px 14px;
+	}
+
+	/* The sections of the chapter being read, under it, with the one being
+	   read in bold. */
+	.toc-sections {
+		display: none;
+		margin: 0;
+		padding: 2px 0 10px 14px;
+		list-style: none;
+	}
+
+	.toc-chapter-link[aria-current='true'] + .toc-sections {
+		display: block;
+	}
+
+	.toc-section-link {
+		display: grid;
+		grid-template-columns: 2.4em minmax(0, 1fr);
+		align-items: baseline;
+		padding: 4px 0;
+		font-family: var(--serif);
+		font-size: 0.9rem;
+		line-height: 1.35;
+	}
+
+	.toc-section-link[aria-current='true'] {
 		font-weight: 600;
-		color: #14141a;
 	}
 
-	/* Lists, quotes and links so longer posts stay readable. */
-	.body :global(ul),
-	.body :global(ol) {
-		margin: 0 0 20px;
-		padding-left: 1.4em;
-		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
-		font-weight: 400;
+	.toc-section-number {
+		font-family: var(--sans);
+		font-size: 0.72rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted);
+	}
+
+	.toc-title {
+		font-family: var(--serif);
 		font-size: 1.05rem;
-		line-height: 1.75;
-		color: #3c3c44;
+		line-height: 1.3;
 	}
 
-	.body :global(li) {
-		margin: 0 0 6px;
+	.toc-number {
+		font-variant-numeric: tabular-nums;
 	}
 
-	.body :global(a) {
-		color: #1f4e8c;
-		text-underline-offset: 2px;
+	.toc-date {
+		font-family: var(--sans);
+		font-size: 0.75rem;
+		color: var(--muted);
 	}
 
-	.body :global(blockquote) {
-		margin: 0 0 20px;
-		padding-left: 18px;
-		border-left: 3px solid #c3d2e6;
+	/* ---- Chapters ---------------------------------------------------------- */
+	.body {
+		grid-area: body;
+		min-width: 0;
+	}
+
+	.chapter {
+		margin-top: 88px;
+		scroll-margin-top: 120px;
+	}
+
+	/* Each chapter after the first starts below a rule. */
+	.chapter + .chapter {
+		margin-top: 128px;
+		padding-top: 96px;
+		border-top: 1px solid var(--rule);
+	}
+
+	.chapter-head {
+		margin-bottom: 40px;
+	}
+
+	.chapter-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin: 0 0 14px;
+		font-family: var(--sans);
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.chapter-title {
+		margin: 0;
+		font-family: var(--display);
+		font-size: clamp(2.5rem, 2rem + 1.8vw, 3.4rem);
+		font-weight: 500;
+		line-height: 1;
+		color: var(--ink);
+	}
+
+	/* ---- Running text ---------------------------------------------------------
+	   The Markdown is injected via <Content />, so these elements do not carry
+	   Astro's scoping attribute: target them with :global() under the scoped
+	   .prose wrapper. About 70 characters to the line at 18 to 20px, with room
+	   between the lines. */
+	.prose {
+		font-family: var(--serif);
+		font-size: clamp(1.125rem, 1.05rem + 0.25vw, 1.25rem);
+		font-weight: 350;
+		line-height: 1.65;
+		color: var(--copy);
+	}
+
+	/* Every section of a chapter carries a marker, (chapter.section). The
+	   chapter's title heads its opening section, so the first chapter's title
+	   is (1.1) and its first ### heading (1.2). On a wide screen the marker
+	   hangs in the margin, level with the heading; on a narrow one it leads
+	   it. The second content declaration keeps screen readers from reading
+	   each marker aloud, where it is understood. */
+	.body {
+		counter-reset: chapter;
+	}
+
+	.chapter {
+		counter-increment: chapter;
+		counter-reset: section;
+	}
+
+	.chapter-title,
+	.chapter .prose > :global(h2),
+	.chapter .prose > :global(h3) {
+		counter-increment: section;
+	}
+
+	.chapter-title::before,
+	.chapter .prose > :global(h2)::before,
+	.chapter .prose > :global(h3)::before {
+		content: '(' counter(chapter) '.' counter(section) ')';
+		content: '(' counter(chapter) '.' counter(section) ')' / '';
+		margin-right: 0.6em;
+		font-family: var(--sans);
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted);
+		user-select: none;
+	}
+
+	@media (min-width: 900px) {
+		.chapter-title::before,
+		.chapter .prose > :global(h2)::before,
+		.chapter .prose > :global(h3)::before {
+			display: inline-block;
+			box-sizing: border-box;
+			width: 4rem;
+			margin-left: -4rem;
+			margin-right: 0;
+			padding-right: 1.1rem;
+			text-align: right;
+		}
+	}
+
+	.prose :global(p),
+	.prose :global(ul),
+	.prose :global(ol) {
+		margin: 0 0 1.2em;
+		text-wrap: pretty;
+	}
+
+	.prose :global(ul),
+	.prose :global(ol) {
+		padding-left: 1.3em;
+	}
+
+	.prose :global(li) {
+		margin: 0 0 0.4em;
+	}
+
+	/* Sections within a chapter, with plenty of room above them. */
+	.prose :global(h2),
+	.prose :global(h3) {
+		margin: 2.4em 0 0.6em;
+		font-family: var(--display);
+		font-size: clamp(1.8rem, 1.5rem + 0.8vw, 2.15rem);
+		font-weight: 600;
+		line-height: 1.15;
+		color: var(--ink);
+		scroll-margin-top: 120px;
+	}
+
+	.prose :global(strong) {
+		font-weight: 550;
+		color: var(--ink);
+	}
+
+	.prose :global(a) {
+		color: var(--ink);
+		text-decoration-color: rgba(42, 37, 33, 0.35);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 3px;
+		transition: text-decoration-color 0.18s ease;
+	}
+
+	.prose :global(a:hover) {
+		text-decoration-color: var(--ink);
+	}
+
+	.prose :global(blockquote) {
+		margin: 1.6em 0;
+		padding-left: 1em;
+		border-left: 2px solid var(--rule);
+		font-family: var(--display);
+		font-size: 1.3em;
 		font-style: italic;
-		color: #615a51;
+		line-height: 1.4;
+		color: #5b5249;
 	}
 
-	.body :global(img) {
+	.prose :global(img) {
+		display: block;
 		max-width: 100%;
 		height: auto;
 		border-radius: 12px;
 	}
 
-	.body :global(> *:last-child) {
+	/* A picture on its own, such as a chart, with room either side of it. */
+	.prose :global(p:has(> img:only-child)) {
+		margin: 2em 0;
+	}
+
+	/* Pictures open larger when clicked (see the second script). */
+	.prose :global(img[role='button']) {
+		cursor: zoom-in;
+	}
+
+	.prose :global(img[role='button']:focus-visible) {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 4px;
+	}
+
+	/* ---- Enlarged picture ------------------------------------------------------
+	   On the page's own cream, as the charts have see-through backgrounds and
+	   dark text. */
+	.zoom {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: #f1eee7;
+		overflow: hidden;
+	}
+
+	.zoom::backdrop {
+		background: #f1eee7;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.zoom[open] {
+			animation: zoom-fade 0.18s ease-out;
+		}
+	}
+
+	@keyframes zoom-fade {
+		from {
+			opacity: 0;
+		}
+	}
+
+	.zoom-stage {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		touch-action: none;
+		user-select: none;
+	}
+
+	.zoom-image {
+		position: absolute;
+		top: 0;
+		left: 0;
+		max-width: none;
+		transform-origin: 0 0;
+		cursor: zoom-in;
+		-webkit-user-drag: none;
+	}
+
+	.zoom-stage.is-zoomed .zoom-image {
+		cursor: grab;
+	}
+
+	.zoom-stage.is-zoomed:active .zoom-image {
+		cursor: grabbing;
+	}
+
+	/* Made like the navbar's pill: white, with its corners and shadow. */
+	.zoom-tools {
+		position: absolute;
+		top: 24px;
+		right: 24px;
+		display: flex;
+		gap: 8px;
+	}
+
+	.zoom-button {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 12px;
+		background: var(--glass-bg-solid);
+		box-shadow: var(--nav-shadow);
+		color: var(--text);
+		cursor: pointer;
+	}
+
+	.zoom-button:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 3px;
+	}
+
+	.zoom-hint {
+		position: absolute;
+		bottom: 20px;
+		left: 50%;
+		margin: 0;
+		padding: 8px 14px;
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.85);
+		font-family: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		font-size: 0.8rem;
+		color: #71685d;
+		white-space: nowrap;
+		transform: translateX(-50%);
+		pointer-events: none;
+		transition: opacity 0.2s ease;
+	}
+
+	/* Out of the way once the picture is zoomed. */
+	.zoom-stage.is-zoomed ~ .zoom-hint {
+		opacity: 0;
+	}
+
+	@media (max-width: 640px) {
+		.zoom-tools {
+			top: 16px;
+			right: 16px;
+		}
+
+		.zoom-hint {
+			display: none;
+		}
+	}
+
+	.prose :global(> *:last-child) {
 		margin-bottom: 0;
 	}
 
-	@media (max-width: 768px) {
-		.post {
-			padding-top: 120px;
+	/* ---- Phones ------------------------------------------------------------- */
+	@media (max-width: 640px) {
+		.post,
+		.back-row {
+			--gutter: 20px;
 		}
 
-		.title {
-			font-size: 2.1rem;
+		.post {
+			padding-top: 120px;
+			padding-bottom: 112px;
+		}
+
+		/* Only the arrow, in a square pill, kept clear of the navbar (262px wide,
+		   centred) and in the page's gutter where there is room. */
+		.back-row {
+			top: 21.5px; /* centred on the navbar, 51px tall at 16px from the top */
+			padding: 0;
+		}
+
+		.back {
+			justify-content: center;
+			width: 40px;
+			height: 40px;
+			margin-left: max(8px, min(var(--gutter), (100vw - 262px) / 2 - 48px));
+			padding: 0;
+			border-radius: 10px;
+		}
+
+		.back-label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+
+		.notice {
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.hero-figure {
+			margin-top: 36px;
 		}
 
 		.hero {
-			height: 240px;
+			aspect-ratio: 4 / 3;
+		}
+
+		.chapter {
+			margin-top: 64px;
 		}
 	}
 </style>

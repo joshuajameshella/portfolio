@@ -11,15 +11,18 @@
 // from one project to the next. On a narrow screen the words go underneath.
 //
 // A sideways swipe on the stage, or the arrow keys, step along too, and a tap
-// on the statue opens the project in view. Without WebGL the words and arrows
-// still work, over an empty stage.
+// on the statue opens the project in view, once its carving has begun (at 0%
+// the button is disabled and a tap does nothing). Without WebGL the words and
+// arrows still work, over an empty stage.
 // British English throughout. No em-dashes.
 
+import type { ImageMetadata } from 'astro';
 import type { Sculpture } from '../data/sculptures';
 
 interface Project {
 	id: string;
 	title: string;
+	logo?: ImageMetadata; // shown before the title, where the project has one
 	description: string;
 	href: string;
 	sculpture: Sculpture;
@@ -61,14 +64,26 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 						<p class="card-number">
 							{String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
 						</p>
-						<h2 class="card-title">{project.title}</h2>
+						<h2 class="card-title">
+							{project.logo && (
+								<img class="card-logo" src={project.logo.src} width={project.logo.width} height={project.logo.height} alt="" />
+							)}
+							{project.title}
+						</h2>
 						<p class="card-text">{project.description}</p>
 						<p class="card-progress">
 							<span data-progress>{Math.round(project.progress * 100)}% carved</span>
 						</p>
-						<a class="card-cta" href={project.href} data-link>
-							View project
-						</a>
+						{/* There is nothing to see until the carving has begun. */}
+						{project.progress > 0 ? (
+							<a class="card-cta" href={project.href} data-link>
+								View project
+							</a>
+						) : (
+							<button class="card-cta" type="button" disabled data-link>
+								View project
+							</button>
+						)}
 					</article>
 				))
 			}
@@ -200,6 +215,15 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 		color: var(--ink);
 	}
 
+	/* The project's logo, sat on the line of the title and about as tall as
+	   its capitals. */
+	.card-logo {
+		width: auto;
+		height: 0.75em;
+		margin-right: 0.25em;
+		vertical-align: baseline;
+	}
+
 	.card-text {
 		max-width: 36ch;
 		margin: 16px 0 0;
@@ -271,9 +295,18 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 			color 0.18s ease;
 	}
 
-	.card-cta:hover {
+	.card-cta:hover:not(:disabled) {
 		background: var(--ink);
 		color: #fff;
+	}
+
+	/* A statue not yet begun: the button is there, but cannot be pressed. */
+	.card-cta:disabled {
+		background: none;
+		font-family: inherit;
+		line-height: inherit;
+		opacity: 0.35;
+		cursor: not-allowed;
 	}
 
 	.arrows {
@@ -437,7 +470,10 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 		const stageElement = root.querySelector<HTMLElement>('[data-stage]')!;
 		const status = root.querySelector<HTMLElement>('[data-status]')!;
 		const cards = [...root.querySelectorAll<HTMLElement>('[data-card]')];
-		const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-link]')];
+		const links = [...root.querySelectorAll<HTMLElement>('[data-link]')];
+		// Only a statue whose carving has begun opens: the others have a
+		// disabled button in place of the link.
+		const opens = (index: number) => links[index] instanceof HTMLAnchorElement;
 		const pieces: StagePiece[] = JSON.parse(root.dataset.pieces ?? '[]');
 		const total = cards.length;
 
@@ -548,13 +584,13 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 			const dy = event.clientY - down.y;
 			down = null;
 			if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? at + 1 : at - 1);
-			else if (Math.hypot(dx, dy) <= TAP && stage?.hit(event.clientX, event.clientY)) links[at].click();
+			else if (Math.hypot(dx, dy) <= TAP && opens(at) && stage?.hit(event.clientX, event.clientY)) links[at].click();
 		});
 
 		// The pointer shows the statue can be opened only when it is over it.
 		stageElement.addEventListener('pointermove', (event) => {
 			if (event.pointerType !== 'mouse') return;
-			stageElement.classList.toggle('is-over', Boolean(stage?.hit(event.clientX, event.clientY)));
+			stageElement.classList.toggle('is-over', opens(at) && Boolean(stage?.hit(event.clientX, event.clientY)));
 		});
 	}
 </script>
