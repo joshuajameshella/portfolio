@@ -14,10 +14,11 @@
 // Definition Health summary put in the past tense now that the role has
 // ended). The profile says nothing of the work at Wellnourish, so its
 // summary and the Google Cloud skills are drawn from the Wellnourish
-// repositories themselves; add points to it as there is work to show. The
-// Wellnourish role was informal and short, to get the app on to the app
-// stores, so the resume marks it as temporary. The website link is the
-// site's own; links to social profiles are deliberately left off.
+// repositories themselves; add points to it as there is work to show. A
+// role can carry a short tag after its title (`engagement`): Wellnourish
+// was a short, informal engagement to get the app on to the app stores, so
+// it is marked as a contract. The website link is the site's own;
+// links to social profiles are deliberately left off.
 //
 // Each role carries its employer's logo, the same files as the about page's
 // timeline (src/assets/logos).
@@ -55,7 +56,7 @@ export interface Role {
 	company: string;
 	logo?: Logo;
 	title: string;
-	temporary?: boolean; // a short, informal engagement
+	engagement?: string; // a short tag after the title, example "Contract"
 	start: string; // year and month, example "2022-05"
 	end?: string; // left out for the present role
 	location?: string; // left out where the profile gives none
@@ -107,7 +108,7 @@ export const RESUME: Resume = {
 			company: 'Wellnourish',
 			logo: { image: wellnourishLogo, height: 3.6, wordmark: true },
 			title: 'Senior Software Engineer',
-			temporary: true,
+			engagement: 'Contract',
 			start: '2026-05',
 			location: 'Fareham, England',
 			summary:

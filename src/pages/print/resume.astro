@@ -205,7 +205,12 @@ const qr = website?.href
 										    software reading the PDF still finds the employer. */}
 										{role.logo?.wordmark && <span> · {role.company}</span>}
 										{role.town && <span> · {role.town}</span>}
-										{role.temporary && <span class="temporary">Temporary</span>}
+										{role.engagement && (
+									<>
+										{' '}
+										<span class="engagement">{role.engagement}</span>
+									</>
+								)}
 									</p>
 									{role.summary && <p class="summary">{role.summary}</p>}
 									{role.points.length > 0 && (
@@ -619,10 +624,10 @@ const qr = website?.href
 		color: var(--muted);
 	}
 
-	/* A short, informal engagement, said quietly. */
-	.role-title .temporary {
+	/* The kind of engagement, when it is worth saying, said quietly. */
+	.role-title .engagement {
 		display: inline-block;
-		margin-left: 1.8mm;
+		margin-left: 0.8mm;
 		padding: 0.25mm 1.5mm 0.15mm;
 		border: 0.6pt solid rgba(22, 22, 26, 0.3);
 		border-radius: 999px;
