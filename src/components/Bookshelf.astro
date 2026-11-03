@@ -5,17 +5,18 @@
 // leather with marbled sides, publishers' cloth, cloth with a paper label,
 // printed dust jackets gone soft at the edges, and the odd vellum binding.
 // Every book is different: the bindings are generated from a fixed seed, so
-// the row is the same on every visit. Each is lettered as a real book of its
-// age would be, with a real title and author: calf and vellum for the
-// eighteenth century, cloth for the Victorians, jackets for the twentieth.
+// the row is the same on every visit. Each is lettered as a book of its age
+// would be, with an invented title and author in the manner of that age:
+// calf and vellum for the eighteenth century, cloth for the Victorians,
+// jackets for the twentieth.
 // The articles are dealt out along the row in turn, and the caption under
 // the row names the piece.
 //
 // The behaviour follows the "Shelf Hero" filmography reference: the book in
 // the middle is drawn out, turned in 3D to show its cover, leant a few
 // degrees, lifted and brought towards the reader, and it leans towards the
-// pointer. The row moves on a spring: click a spine, the arrows, a year tab,
-// scroll, drag or use the arrow keys, and every book it passes turns half out
+// pointer. The row moves on a spring: click a spine or the arrows, scroll,
+// drag or use the arrow keys, and every book it passes turns half out
 // and back. The row is a loop. Under it the title, tags and year roll through
 // a mask. The book in the middle is a link: clicking it (or the play button,
 // or Enter) goes straight to its article.
@@ -101,89 +102,87 @@ const first = articles[0];
 // For the script; "<" escaped so no text can close the script element.
 const articleData = JSON.stringify(articles).replace(/</g, '\\u003c');
 
-// One tab per year written in, oldest first.
-const years = [...new Set(books.map((book) => book.year))].sort();
 
 // ---- The titles ------------------------------------------------------------------
 
-// Real books from three ages of binding: calf, half calf and vellum for the
-// oldest, publishers' cloth for the Victorians, printed jackets for the
-// twentieth century. A "|" marks where a long word may be broken across a
-// narrow label, as binders did.
+// Invented books in the manner of three ages of binding: calf, half calf and
+// vellum for the oldest, publishers' cloth for the Victorians, printed
+// jackets for the twentieth century. None is a real book. A "|" marks where
+// a long word may be broken across a narrow label, as binders did.
 interface Title {
 	title: string;
 	author: string;
 }
 
 const OLD: Title[] = [
-	{ title: 'Paradise Lost', author: 'John Milton' },
-	{ title: 'Robinson Crusoe', author: 'Daniel Defoe' },
-	{ title: 'Tristram Shandy', author: 'Laurence Sterne' },
-	{ title: 'Tom Jones', author: 'Henry Fielding' },
-	{ title: 'Gul|liver’s Travels', author: 'Jonathan Swift' },
-	{ title: 'Don Quixote', author: 'Cervantes' },
-	{ title: 'Ras|selas', author: 'Samuel Johnson' },
-	{ title: 'Cla|rissa', author: 'Samuel Richardson' },
-	{ title: 'Eve|lina', author: 'Fanny Burney' },
-	{ title: 'The Vicar of Wake|field', author: 'Oliver Goldsmith' },
-	{ title: 'Waver|ley', author: 'Walter Scott' },
-	{ title: 'Ivan|hoe', author: 'Walter Scott' },
-	{ title: 'Emma', author: 'Jane Austen' },
-	{ title: 'Per|suasion', author: 'Jane Austen' },
-	{ title: 'Mans|field Park', author: 'Jane Austen' },
-	{ title: 'Childe Harold', author: 'Lord Byron' },
-	{ title: 'Lyrical Ballads', author: 'William Wordsworth' },
-	{ title: 'The Seasons', author: 'James Thomson' },
-	{ title: 'Essays', author: 'Montaigne' },
-	{ title: 'The Odyssey', author: 'Homer' },
-	{ title: 'The Spec|tator', author: 'Joseph Addison' },
-	{ title: 'The Pil|grim’s Pro|gress', author: 'John Bunyan' },
+	{ title: 'Letters from Thorn|bury', author: 'Eliz. Hartley' },
+	{ title: 'Sermons Preached at Ashby', author: 'Rev. W. Cobbold' },
+	{ title: 'Observations on the Fen Country', author: 'Josiah Fenwick' },
+	{ title: 'The Voyage of the Hesper', author: 'Capt. J. Rendle' },
+	{ title: 'Elegies of the Marsh', author: 'Edw. Lisle' },
+	{ title: 'Memoirs of Lady Ash|combe', author: 'Hester Vane' },
+	{ title: 'Discourses on Light', author: 'Saml. Pryor' },
+	{ title: 'Pastorals of the Weald', author: 'Wm. Orchard' },
+	{ title: 'The Moral Botanist', author: 'Ann Thursby' },
+	{ title: 'Harrow|gate Journal', author: 'Geo. Stainforth' },
+	{ title: 'Of the Keeping of Bees', author: 'Isaac Tremayne' },
+	{ title: 'The History of Clara Wynne', author: 'Lucy Corbet' },
+	{ title: 'The Garden at Lyde Restored', author: 'Henry Calloway' },
+	{ title: 'Travels in Lower Saxony', author: 'Jos. Halloran' },
+	{ title: 'The Penitent Heiress', author: 'Mary Ambrose' },
+	{ title: 'Of Orchards and Cider', author: 'Thos. Ashby' },
+	{ title: 'Verses on the Malvern Hills', author: 'J. Pennington' },
+	{ title: 'The Constant Shepherdess', author: 'Arabella Hythe' },
+	{ title: 'Of Tides and Currents', author: 'Benj. Ferrers' },
+	{ title: 'Evening Walks at Wick|ham', author: 'Edm. Royle' },
+	{ title: 'Soundings off the Lizard', author: 'Capt. H. Drew' },
+	{ title: 'Commonplace Book', author: 'Anon.' },
 ];
 
 const VICTORIAN: Title[] = [
-	{ title: 'Middle|march', author: 'George Eliot' },
-	{ title: 'Bleak House', author: 'Charles Dickens' },
-	{ title: 'Jane Eyre', author: 'Charlotte Brontë' },
-	{ title: 'Wuther|ing Heights', author: 'Emily Brontë' },
-	{ title: 'Vanity Fair', author: 'W. M. Thackeray' },
-	{ title: 'Silas Marner', author: 'George Eliot' },
-	{ title: 'Cran|ford', author: 'Mrs Gaskell' },
-	{ title: 'Moby Dick', author: 'Herman Melville' },
-	{ title: 'Kid|napped', author: 'R. L. Stevenson' },
-	{ title: 'The Moon|stone', author: 'Wilkie Collins' },
-	{ title: 'Bar|chester Towers', author: 'Anthony Trollope' },
-	{ title: 'Lorna Doone', author: 'R. D. Blackmore' },
-	{ title: 'Hard Times', author: 'Charles Dickens' },
-	{ title: 'Vil|lette', author: 'Charlotte Brontë' },
-	{ title: 'Adam Bede', author: 'George Eliot' },
-	{ title: 'North and South', author: 'Mrs Gaskell' },
-	{ title: 'The Woman in White', author: 'Wilkie Collins' },
-	{ title: 'Jude the Obscure', author: 'Thomas Hardy' },
-	{ title: 'Treasure Island', author: 'R. L. Stevenson' },
-	{ title: 'Dra|cula', author: 'Bram Stoker' },
-	{ title: 'Little Dorrit', author: 'Charles Dickens' },
-	{ title: 'Walden', author: 'H. D. Thoreau' },
+	{ title: 'Hollins Farm', author: 'Agnes Wilmot' },
+	{ title: 'A Winter at Saltmarsh', author: 'Henry Garside' },
+	{ title: 'Mrs Penhal|low’s Secret', author: 'Frances Ingleby' },
+	{ title: 'The Glass Orchard', author: 'Louisa Carrow' },
+	{ title: 'Under the Ash Trees', author: 'Ellen Wardlaw' },
+	{ title: 'Bracken|ridge', author: 'J. W. Ravenhill' },
+	{ title: 'Lady Ellery’s Promise', author: 'Margaret Oakley' },
+	{ title: 'The Merchants of Calder Street', author: 'George Ashdown' },
+	{ title: 'Stone|gate', author: 'Isabel Fairley' },
+	{ title: 'The Vicarage at Wenlow', author: 'R. M. Haverford' },
+	{ title: 'Tales of the Lantern Coast', author: 'Clara Westbrook' },
+	{ title: 'The Mill at Ash|combe', author: 'Walter Brindley' },
+	{ title: 'Gwendoline Hart', author: 'Mrs Annesley' },
+	{ title: 'Three Summers at Fair|mead', author: 'Herbert Quayle' },
+	{ title: 'The Silent Quay', author: 'Emily Thorne' },
+	{ title: 'Winter|holme', author: 'C. A. Pemberton' },
+	{ title: 'The Pilot’s Return', author: 'S. J. Calloway' },
+	{ title: 'Thorn|leigh Grange', author: 'Edith Larkworthy' },
+	{ title: 'Old Harbour Lights', author: 'Arthur Penhale' },
+	{ title: 'The Squire’s Ward', author: 'Mrs Ormsby' },
+	{ title: 'Kitty Ashworth', author: 'H. L. Danvers' },
+	{ title: 'A Fortune in Flax', author: 'Thomas Rudd' },
 ];
 
 const MODERN: Title[] = [
-	{ title: 'The Great Gatsby', author: 'F. Scott Fitzgerald' },
-	{ title: 'Mrs Dalloway', author: 'Virginia Woolf' },
-	{ title: 'Howards End', author: 'E. M. Forster' },
-	{ title: 'Sons and Lovers', author: 'D. H. Lawrence' },
-	{ title: 'Heart of Darkness', author: 'Joseph Conrad' },
-	{ title: 'The Time Machine', author: 'H. G. Wells' },
-	{ title: 'The Secret Garden', author: 'F. H. Burnett' },
-	{ title: 'Dubliners', author: 'James Joyce' },
-	{ title: 'The Age of Innocence', author: 'Edith Wharton' },
-	{ title: 'A Room with a View', author: 'E. M. Forster' },
-	{ title: 'Jacob’s Room', author: 'Virginia Woolf' },
-	{ title: 'Lord Jim', author: 'Joseph Conrad' },
+	{ title: 'The Glass Meridian', author: 'Clive Dunmore' },
+	{ title: 'A Season in Biarritz', author: 'Ruth Ellacott' },
+	{ title: 'The Orchid Room', author: 'Peter Haldane' },
+	{ title: 'The Second Lantern', author: 'Hugo Calder' },
+	{ title: 'Cobalt Summer', author: 'Nancy Tremlett' },
+	{ title: 'The Amber Staircase', author: 'Julian Ashe' },
+	{ title: 'Weekend at Hollow End', author: 'Stella Rook' },
+	{ title: 'Small Hours in Paris', author: 'Max Penwarden' },
+	{ title: 'The Brass Compass', author: 'Iris Holloway' },
+	{ title: 'Mr Fennick Goes West', author: 'Rupert Kell' },
+	{ title: 'All the Quiet Rooms', author: 'Delia Marchbank' },
+	{ title: 'The Copper Gate', author: 'Francis Ord' },
 ];
 
 // The next title of a book's own age, or of any age once those run out.
 const take = (pool: Title[]): Title =>
 	pool.shift() ??
-	[OLD, VICTORIAN, MODERN].find((rest) => rest.length)?.shift() ?? { title: 'Essays', author: 'Montaigne' };
+	[OLD, VICTORIAN, MODERN].find((rest) => rest.length)?.shift() ?? { title: 'Miscellanies', author: 'Anon.' };
 
 const plain = (text: string) => text.replace(/\|/g, '');
 const surname = (author: string) => author.split(' ').pop()!;
@@ -590,22 +589,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 	{/* Measures --H for the script. */}
 	<span class="probe" aria-hidden="true" data-probe></span>
 
-	{
-		years.length > 1 && (
-			<nav class="tabs" aria-label="Years" data-tabs>
-				<span class="tab-mark" aria-hidden="true" data-tab-mark />
-				<button class="tab lbl" type="button" data-tab="all">
-					All
-				</button>
-				{years.map((year) => (
-					<button class="tab lbl" type="button" data-tab={year}>
-						{year}
-					</button>
-				))}
-			</nav>
-		)
-	}
-
 	<div class="stage" data-stage>
 		{/* The shadows the books throw on the wall behind them, kept in a
 		    layer of their own so none falls across a neighbouring book. */}
@@ -919,8 +902,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		const play = $<HTMLAnchorElement>('[data-play]');
 		const prev = $<HTMLButtonElement>('[data-prev]');
 		const next = $<HTMLButtonElement>('[data-next]');
-		const tabMark = shelf.querySelector<HTMLElement>('[data-tab-mark]');
-		const tabs = Array.from(shelf.querySelectorAll<HTMLButtonElement>('[data-tab]'));
 		const caption = {
 			title: $('[data-cap="title"]'),
 			sub: $('[data-cap="sub"]'),
@@ -1058,17 +1039,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			});
 		};
 
-		const placeTabMark = () => {
-			if (!tabMark || active < 0) return;
-			const year = articles[slots[active].article].year;
-			const tab = tabs.find((t) => t.dataset.tab === year);
-			tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
-			if (tab) {
-				tabMark.style.width = `${tab.offsetWidth}px`;
-				tabMark.style.transform = `translateX(${tab.offsetLeft}px)`;
-			}
-		};
-
 		// Only the book in the middle can be reached with the keyboard or by
 		// assistive tech; the rest are a click away, or the arrows.
 		const setActive = (j: number, dir: number, animate = true) => {
@@ -1078,7 +1048,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			roll(caption.title, article.caption, dir, animate, article.pending);
 			roll(caption.sub, article.sub, dir, animate);
 			roll(caption.year, article.year, dir, animate);
-			placeTabMark();
 
 			slots.forEach((slot, i) => {
 				const on = i === j;
@@ -1292,29 +1261,8 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			kick();
 		};
 
-		// To the nearest book holding an article, the shortest way round.
-		const goTo = (article: number) => {
-			const from = Math.round(target);
-			let best = Infinity;
-			slots.forEach((slot, j) => {
-				if (slot.article !== article) return;
-				const d = wrap(j - from, M);
-				if (Math.abs(d) < Math.abs(best)) best = d;
-			});
-			if (best !== Infinity) target = from + best;
-			kick();
-		};
-
 		prev.addEventListener('click', () => goBy(-1));
 		next.addEventListener('click', () => goBy(1));
-
-		tabs.forEach((tab) => {
-			tab.addEventListener('click', () => {
-				const year = tab.dataset.tab;
-				const article = year === 'all' ? 0 : articles.findIndex((a) => a.year === year);
-				if (article >= 0) goTo(article);
-			});
-		});
 
 		// Clicking a spine brings it to the middle; the book that is already
 		// there is a link, and the browser follows it to the article. A
@@ -1421,8 +1369,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		};
 
 		start(0);
-		// The tab marker can only be measured once the fonts have loaded.
-		document.fonts?.ready.then(placeTabMark);
 
 		let resizeTimer = 0;
 		let builtWidth = W;
@@ -1505,53 +1451,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		line-height: 1;
 		letter-spacing: 0.09em;
 		text-transform: uppercase;
-	}
-
-	/* ---- Year tabs ---------------------------------------------------------- */
-	.tabs {
-		position: absolute;
-		top: calc(50% - var(--H) / 2 - 86px);
-		left: 50%;
-		z-index: 2;
-		display: flex;
-		transform: translateX(-50%);
-	}
-
-	.tab {
-		position: relative;
-		z-index: 1;
-		height: 23px;
-		margin-left: -1px;
-		padding: 0 11px;
-		border: 1px solid var(--rule);
-		background: none;
-		color: var(--ink);
-		white-space: nowrap;
-		cursor: pointer;
-		transition: color 0.45s var(--ease);
-	}
-
-	.tab.is-active {
-		color: #fff;
-	}
-
-	.tab:focus-visible {
-		outline: 2px solid var(--cobalt);
-		outline-offset: 2px;
-	}
-
-	/* A cobalt block behind the tabs that slides and stretches to the year
-	   of the book in the middle. */
-	.tab-mark {
-		position: absolute;
-		top: 0;
-		left: 0;
-		width: 0;
-		height: 23px;
-		background: var(--cobalt);
-		transition:
-			width 0.6s var(--ease),
-			transform 0.6s var(--ease);
 	}
 
 	/* ---- Stage ---------------------------------------------------------------- */
@@ -2606,14 +2505,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 	@media (max-width: 767px) {
 		.lbl {
 			font-size: 9px;
-		}
-
-		.tabs {
-			top: calc(50% - var(--H) / 2 - 70px);
-		}
-
-		.tab {
-			padding: 0 7px;
 		}
 
 		.cap-title {
