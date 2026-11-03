@@ -11,6 +11,15 @@
 // went stale: Chrome draws an icon once and keeps that picture for the file's
 // address, so after a visit in dark mode, tabs opened in light mode kept the
 // light ink. A file that is always one colour cannot go stale that way.
+//
+// A tab in the background is not told that the scheme has changed (the
+// "change" event waits until the tab is shown again), so a tab left open
+// overnight kept the evening's icon on the morning's light tab bar until it
+// was clicked. It can still ask, though: while hidden, the page checks the
+// scheme every couple of seconds. Chrome slows a hidden tab's timers to about
+// once a minute after five minutes, so the icon follows within a minute. A
+// tab Chrome has frozen to save energy runs nothing, and catches up as soon
+// as it wakes.
 // British English throughout. No em-dashes.
 ---
 
@@ -21,10 +30,27 @@
 	(function () {
 		var icon = document.querySelector('[data-favicon]');
 		var dark = matchMedia('(prefers-color-scheme: dark)');
+		var timer = 0;
+
+		// Points the tab at the icon for the scheme, only when it differs, so
+		// the browser does not fetch the icon again for nothing.
 		function follow() {
-			icon.setAttribute('href', dark.matches ? '/favicon-dark.svg' : '/favicon-light.svg');
+			var href = dark.matches ? '/favicon-dark.svg' : '/favicon-light.svg';
+			if (icon.getAttribute('href') !== href) icon.setAttribute('href', href);
 		}
-		follow();
+
+		// Asks again every two seconds while the tab is hidden; once shown,
+		// the change event is enough.
+		function watch() {
+			clearInterval(timer);
+			timer = document.visibilityState === 'hidden' ? setInterval(follow, 2000) : 0;
+			follow();
+		}
+
 		dark.addEventListener('change', follow);
+		document.addEventListener('visibilitychange', watch);
+		document.addEventListener('resume', watch); // unfrozen
+		addEventListener('pageshow', watch); // back from the back-forward cache
+		watch();
 	})();
 </script>
