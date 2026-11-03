@@ -1,9 +1,10 @@
 ---
 // src/pages/writing.astro
 //
-// Writing index: every article stands on a bookshelf carousel, opened in place
-// with a click. Writing and books go together; the projects, which are longer
-// pieces of work, are statues still being carved (projects.astro). Mirrors the
+// Writing index: a single screen with every article standing in a row of old
+// books; the book in the middle opens its article. Writing and books go
+// together; the projects, which are longer pieces
+// of work, are statues still being carved (projects.astro). Mirrors the
 // standalone document structure of the other pages (cream background plus
 // floating navbar).
 // British English throughout. No em-dashes.
@@ -29,7 +30,14 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 		<meta name="description" content="Writing by Josh Hellawell on software, design and numbers." />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&display=swap" />
+		{/* Type for the books: Fell for the gilt and the ink on the old
+		    bindings, Caslon for the labels, and Bodoni and a condensed sans
+		    for the printed jackets. Cormorant for a piece still being
+		    written. */}
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Cormorant+Garamond:ital,wght@1,500&family=IM+Fell+English:ital@1&family=IM+Fell+English+SC&family=Libre+Caslon+Text:ital@0;1&family=Oswald:wght@400;500;600&display=swap"
+		/>
 		<title>Writing · joshuajameshell</title>
 	</head>
 	<body>
@@ -40,15 +48,11 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 			<Bookshelf
 				label="Writing"
 				books={articles.map((article) => ({
-					id: article.id,
-					index: article.data.index,
 					year: article.data.year,
 					tags: article.data.tags,
 					title: article.data.title,
-					description: article.data.description,
 					href: `/writing/${article.id}`,
-					image: article.data.image,
-					imageAlt: article.data.imageAlt,
+					placeholder: article.data.placeholder,
 				}))}
 			/>
 		</main>
@@ -61,8 +65,15 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 		background: #f1eee7;
 	}
 
-	/* The shelf is centred in a full-height main, so the default body margin
-	   would only add a sliver of scroll. */
+	/* One screen, no scrolling: the wheel and the arrow keys turn the shelf
+	   instead, and a sideways swipe on a trackpad must not go back a page. */
+	html,
+	body {
+		height: 100%;
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+
 	body {
 		margin: 0;
 	}
@@ -82,24 +93,12 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 </style>
 
 <style>
+	/* The whole window; the shelf places everything from its middle. */
 	.writing {
-		/* Clear the fixed navbar (top: 24px) and sit the shelf in the middle of
-		   the viewport, since it is the only thing on the page. */
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		max-width: 1200px;
-		min-height: 100svh;
-		margin: 0 auto;
-		padding: 120px 24px 64px;
+		position: relative;
+		height: 100svh;
+		overflow: hidden;
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-	}
-
-	@media (max-width: 768px) {
-		.writing {
-			padding: 104px 16px 48px;
-		}
 	}
 </style>

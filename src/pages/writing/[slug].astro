@@ -4,6 +4,7 @@
 // Individual writing article. One static page is generated per Markdown file in
 // src/content/writing. It keeps the layout and prose styling the project posts
 // had before they were given chapters (see src/pages/projects/[slug].astro).
+// A piece not yet written (placeholder: true) shows only "Coming soon".
 // British English throughout. No em-dashes.
 
 import { getCollection, render } from 'astro:content';
@@ -43,9 +44,9 @@ const meta = [data.year, ...data.tags].join(' • ');
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
 			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap"
 		/>
-		<title>{data.title} · joshuajameshell</title>
+		<title>{data.placeholder ? 'Coming soon' : data.title} · joshuajameshell</title>
 	</head>
 	<body>
 		<Navbar />
@@ -70,44 +71,42 @@ const meta = [data.year, ...data.tags].join(' • ');
 			</a>
 
 			{
-				data.placeholder && (
-					<aside class="notice" role="note">
-						<span class="notice-tag">Placeholder</span>
-						<p>
-							This piece hasn’t been written up yet. The title, summary and text below are
-							stand-ins, and will be replaced with the real thing soon.
-						</p>
-					</aside>
+				data.placeholder ? (
+					<section class="soon">
+						<p class="soon-meta">{meta}</p>
+						<h1 class="soon-title">Coming soon</h1>
+						<p class="soon-note">This piece is currently being written.</p>
+					</section>
+				) : (
+					<>
+						<header class="head">
+							<span class="num">{data.index}</span>
+							<p class="meta">{meta}</p>
+							<h1 class="title">{data.title}</h1>
+							<p class="lede">{data.description}</p>
+						</header>
+
+						<div
+							class={hasImage ? 'hero' : 'hero placeholder'}
+							style={hasImage ? `background-image: url('${image}')` : undefined}
+							role={hasImage ? 'img' : undefined}
+							aria-label={hasImage ? data.imageAlt : undefined}
+						>
+							{!hasImage && (
+								<div class="shapes" aria-hidden="true">
+									<span class="shape sq" />
+									<span class="shape ring" />
+									<span class="shape dot" />
+								</div>
+							)}
+						</div>
+
+						<article class="body">
+							<Content />
+						</article>
+					</>
 				)
 			}
-
-			<header class="head">
-				<span class="num">{data.index}</span>
-				<p class="meta">{meta}</p>
-				<h1 class="title">{data.title}</h1>
-				<p class="lede">{data.description}</p>
-			</header>
-
-			<div
-				class={hasImage ? 'hero' : 'hero placeholder'}
-				style={hasImage ? `background-image: url('${image}')` : undefined}
-				role={hasImage ? 'img' : undefined}
-				aria-label={hasImage ? data.imageAlt : undefined}
-			>
-				{
-					!hasImage && (
-						<div class="shapes" aria-hidden="true">
-							<span class="shape sq" />
-							<span class="shape ring" />
-							<span class="shape dot" />
-						</div>
-					)
-				}
-			</div>
-
-			<article class="body">
-				<Content />
-			</article>
 		</main>
 	</body>
 </html>
@@ -148,42 +147,40 @@ const meta = [data.year, ...data.tags].join(' • ');
 		color: #1f4e8c;
 	}
 
-	/* Tells visitors that the words on the page are stand-ins. */
-	.notice {
+	/* A piece still being written: the page says so, and nothing more. */
+	.soon {
 		display: flex;
-		align-items: baseline;
-		gap: 12px;
-		margin-bottom: 36px;
-		padding: 14px 18px;
-		border: 1px dashed rgba(138, 109, 59, 0.55);
-		border-radius: 10px;
-		background: rgba(255, 250, 238, 0.7);
-		font-size: 0.88rem;
-		line-height: 1.55;
-		color: #5c4a2e;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		min-height: calc(100svh - 300px);
+		text-align: center;
 	}
 
-	.notice p {
+	.soon-meta {
 		margin: 0;
-	}
-
-	.notice-tag {
-		flex: none;
-		padding: 3px 9px;
-		border-radius: 999px;
-		background: #8a6d3b;
-		font-size: 0.66rem;
+		font-size: 0.74rem;
 		font-weight: 600;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		color: #fff8e8;
 	}
 
-	@media (max-width: 560px) {
-		.notice {
-			flex-direction: column;
-			gap: 8px;
-		}
+	.soon-title {
+		margin: 0;
+		font-family: 'Cormorant Garamond', Garamond, Georgia, serif;
+		font-size: clamp(3.4rem, 10vw, 6.2rem);
+		font-style: italic;
+		font-weight: 500;
+		line-height: 1;
+		color: #8a857c;
+	}
+
+	.soon-note {
+		margin: 0;
+		font-size: 1rem;
+		line-height: 1.6;
+		color: #615a51;
 	}
 
 	.head {
