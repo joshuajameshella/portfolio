@@ -182,16 +182,30 @@ const qr = website?.href
 					<ol class="roles">
 						{
 							roles.map((role) => (
-								<li class="role" style={`--tone: ${role.tone}`}>
+								<li class="role" style={`--tone: ${role.tone}; --head: ${role.logo?.height ?? 4.8}mm`}>
 									<div class="role-head">
-										<h3 class="company">{role.company}</h3>
+										<h3 class="company">
+											{role.logo && (
+												<img
+													class="logo"
+													src={role.logo.image.src}
+													alt={role.logo.wordmark ? role.company : ''}
+													style={`height: ${role.logo.height}mm`}
+												/>
+											)}
+											{!role.logo?.wordmark && <span>{role.company}</span>}
+										</h3>
 										<p class="when">
 											{role.dates} <span>· {role.length}</span>
 										</p>
 									</div>
 									<p class="role-title">
 										{role.title}
+										{/* The name in type as well, where the logo stands for it, so
+										    software reading the PDF still finds the employer. */}
+										{role.logo?.wordmark && <span> · {role.company}</span>}
 										{role.town && <span> · {role.town}</span>}
+										{role.temporary && <span class="temporary">Temporary</span>}
 									</p>
 									{role.summary && <p class="summary">{role.summary}</p>}
 									{role.points.length > 0 && (
@@ -504,7 +518,7 @@ const qr = website?.href
 	}
 
 	.experience {
-		margin-top: 4.2mm;
+		margin-top: 3.6mm;
 	}
 
 	.kicker--rule {
@@ -524,14 +538,14 @@ const qr = website?.href
 	   begins. */
 	.role {
 		position: relative;
-		padding: 0 0 2.6mm 5mm;
+		padding: 0 0 2.2mm 5mm;
 		break-inside: avoid;
 	}
 
 	.role::before {
 		content: '';
 		position: absolute;
-		top: 2.2mm;
+		top: calc(var(--head) / 2 + 0.2mm);
 		bottom: 0;
 		left: 0.7mm;
 		width: 1.1pt;
@@ -541,7 +555,7 @@ const qr = website?.href
 	.role::after {
 		content: '';
 		position: absolute;
-		top: 1.2mm;
+		top: calc(var(--head) / 2 - 0.8mm);
 		left: 0;
 		width: 1.6mm;
 		height: 1.6mm;
@@ -557,17 +571,29 @@ const qr = website?.href
 
 	.role-head {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 4mm;
 	}
 
+	/* The employer's logo, or its crest beside its name, in greys so the
+	   website's card stays the one colour on the sheet. */
 	.company {
+		display: flex;
+		align-items: center;
+		gap: 1.8mm;
+		min-height: var(--head);
 		font-family: var(--serif);
 		font-size: 13.5pt;
 		font-weight: 400;
 		line-height: 1;
 		color: var(--ink);
+	}
+
+	.logo {
+		display: block;
+		width: auto;
+		filter: grayscale(1) contrast(1.2) brightness(0.82);
 	}
 
 	.when {
@@ -591,6 +617,21 @@ const qr = website?.href
 	.role-title span {
 		font-weight: 400;
 		color: var(--muted);
+	}
+
+	/* A short, informal engagement, said quietly. */
+	.role-title .temporary {
+		display: inline-block;
+		margin-left: 1.8mm;
+		padding: 0.25mm 1.5mm 0.15mm;
+		border: 0.6pt solid rgba(22, 22, 26, 0.3);
+		border-radius: 999px;
+		font-family: var(--mono);
+		font-size: 5.8pt;
+		letter-spacing: 0.12em;
+		line-height: 1.4;
+		text-transform: uppercase;
+		vertical-align: 0.2mm;
 	}
 
 	.summary {

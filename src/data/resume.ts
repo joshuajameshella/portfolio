@@ -14,9 +14,21 @@
 // Definition Health summary put in the past tense now that the role has
 // ended). The profile says nothing of the work at Wellnourish, so its
 // summary and the Google Cloud skills are drawn from the Wellnourish
-// repositories themselves; add points to it as there is work to show. The website link is the site's own; links to social profiles are
-// deliberately left off.
+// repositories themselves; add points to it as there is work to show. The
+// Wellnourish role was informal and short, to get the app on to the app
+// stores, so the resume marks it as temporary. The website link is the
+// site's own; links to social profiles are deliberately left off.
+//
+// Each role carries its employer's logo, the same files as the about page's
+// timeline (src/assets/logos).
 // British English throughout. No em-dashes.
+
+import type { ImageMetadata } from 'astro';
+import wellnourishLogo from '../assets/logos/wellnourish.png';
+import definitionHealthLogo from '../assets/logos/definition-health.svg';
+import hulerLogo from '../assets/logos/huler.png';
+import iceTravelGroupLogo from '../assets/logos/ice-travel-group.png';
+import ministryOfDefenceLogo from '../assets/logos/ministry-of-defence.png';
 
 export interface Contact {
 	label: string; // what is printed
@@ -30,10 +42,20 @@ export interface Point {
 	skills?: string[];
 }
 
+export interface Logo {
+	image: ImageMetadata;
+	height: number; // in millimetres on the resume, set by eye per logo
+	// True when the logo spells out the company's name, so it can stand in
+	// for the name; a crest or symbol goes beside the name instead.
+	wordmark: boolean;
+}
+
 export interface Role {
 	id: string; // used in the page's addresses, example "definition-health"
 	company: string;
+	logo?: Logo;
 	title: string;
+	temporary?: boolean; // a short, informal engagement
 	start: string; // year and month, example "2022-05"
 	end?: string; // left out for the present role
 	location?: string; // left out where the profile gives none
@@ -83,7 +105,9 @@ export const RESUME: Resume = {
 		{
 			id: 'wellnourish',
 			company: 'Wellnourish',
+			logo: { image: wellnourishLogo, height: 3.6, wordmark: true },
 			title: 'Senior Software Engineer',
+			temporary: true,
 			start: '2026-05',
 			location: 'Fareham, England',
 			summary:
@@ -94,6 +118,7 @@ export const RESUME: Resume = {
 		{
 			id: 'definition-health',
 			company: 'Definition Health',
+			logo: { image: definitionHealthLogo, height: 5.4, wordmark: true },
 			title: 'Backend Software Engineer',
 			start: '2022-05',
 			end: '2026-05',
@@ -121,6 +146,7 @@ export const RESUME: Resume = {
 		{
 			id: 'huler',
 			company: 'Huler',
+			logo: { image: hulerLogo, height: 4.4, wordmark: true },
 			title: 'Backend Software Engineer',
 			start: '2021-05',
 			end: '2022-05',
@@ -146,6 +172,7 @@ export const RESUME: Resume = {
 		{
 			id: 'ice-travel-group',
 			company: 'Ice Travel Group',
+			logo: { image: iceTravelGroupLogo, height: 7, wordmark: true },
 			title: 'Backend Software Engineer',
 			start: '2019-09',
 			end: '2021-05',
@@ -168,6 +195,8 @@ export const RESUME: Resume = {
 		{
 			id: 'uk-civil-service',
 			company: 'UK Civil Service',
+			// The work was for the Ministry of Defence, whose crest this is.
+			logo: { image: ministryOfDefenceLogo, height: 6, wordmark: false },
 			title: 'Software Engineer',
 			start: '2017-08',
 			end: '2019-08',
@@ -192,14 +221,14 @@ export const RESUME: Resume = {
 	// Every skill here is named in the profile, either in its list of top
 	// skills (Amazon Cognito, Kafka, RabbitMQ) or in the description of a
 	// role, or is used in the Wellnourish repositories (the Google Cloud
-	// group; Pulumi is how that infrastructure is defined). Some are named as
-	// recruiters search for them: "Golang" and "GCP" beside the plain names,
-	// JavaScript and Node.js for the MERN stack at the Civil Service, SQL for
-	// Cloud SQL, event-driven systems from Huler, Agile from the Civil
-	// Service. The groups run from the most asked-for down; within a group,
-	// the order packs the tags into as few rows as the sidebar allows.
+	// group; Pulumi is how that infrastructure is defined), or is my own word
+	// (React and Next.js). Some are named as recruiters search for them:
+	// "Golang" and "GCP" beside the plain names, event-driven systems from
+	// Huler, Agile from the Civil Service. The groups run from the most
+	// asked-for down; within a group, the order packs the tags into as few
+	// rows as the sidebar allows.
 	skills: [
-		{ name: 'Languages', skills: ['Go (Golang)', 'SQL', 'JavaScript (Node.js)'] },
+		{ name: 'Languages and frameworks', skills: ['Go (Golang)', 'React', 'Next.js'] },
 		{
 			name: 'Google Cloud (GCP)',
 			skills: ['Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'BigQuery', 'Cloud Storage', 'Secret Manager'],
