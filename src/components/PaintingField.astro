@@ -7,6 +7,13 @@
 // tone in the next painting, so the dark shapes of one picture can be watched
 // running into the dark shapes of the next. It moves on by itself, or when the
 // picture is clicked. The painting's name sits at the foot of the screen.
+// Until the picture has been clicked once, a small "click me!" follows the
+// pointer over the picture (not over the navigation bar or the name) soon
+// after the opening sequence, to say that it can be: it pops in as a dot,
+// unrolls into a pill and types itself out, then fades after five seconds on
+// show. On a touch screen it sits above the name instead.
+// Once the picture is clicked, the browser remembers, and it does not come
+// back.
 //
 // The drawing is done on the graphics card by src/scripts/dotField.ts. The
 // slow work (turning each painting into dots, and pairing the dots of one
@@ -75,6 +82,12 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 			style={`object-position: ${first.position[0] * 100}% ${first.position[1] * 100}%`}
 		/>
 	</noscript>
+
+	{/* Says the picture can be clicked, until it has been. Not read out: the
+	    name below already says what a click does. */}
+	<div class="field-nudge" aria-hidden="true" data-nudge>
+		<span class="field-nudge-pill" data-nudge-pill><span data-nudge-text>click me!</span></span>
+	</div>
 
 	{/* A click anywhere moves on. The name is a button so that the keyboard can too. */}
 	<figcaption class="field-caption">
@@ -164,7 +177,71 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 		outline-offset: 2px;
 	}
 
+	/* "click me!": a white note beside the pointer, placed by the script,
+	   which also plays its entrance on the pill inside. */
+	.field-nudge {
+		position: absolute;
+		top: 0;
+		left: 0;
+		opacity: 0;
+		transition: opacity 0.45s ease;
+		pointer-events: none;
+		will-change: transform, opacity;
+	}
+
+	.field-nudge.is-shown {
+		opacity: 1;
+		transition-duration: 0.2s;
+	}
+
+	.field-nudge-pill {
+		display: block;
+		box-sizing: border-box;
+		overflow: hidden;
+		padding: 5px 11px 6px;
+		border: 1px solid rgba(43, 39, 36, 0.12);
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: 0 4px 14px rgba(20, 20, 30, 0.14);
+		font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+		font-size: 0.8rem;
+		font-style: italic;
+		line-height: 1.2;
+		white-space: nowrap;
+		color: #6d6a63;
+	}
+
+	/* A caret while the words are typed. */
+	.field-nudge-pill.is-typing [data-nudge-text]::after {
+		content: '';
+		display: inline-block;
+		width: 1px;
+		height: 0.95em;
+		margin-left: 1px;
+		background: currentColor;
+		vertical-align: -0.14em;
+		animation: nudge-caret 0.6s steps(1) infinite;
+	}
+
+	@keyframes nudge-caret {
+		50% {
+			opacity: 0;
+		}
+	}
+
+	/* A touch screen has no pointer to follow: it sits above the name. */
+	.field-nudge.is-pinned {
+		top: auto;
+		left: 50%;
+		bottom: calc(max(24px, calc(env(safe-area-inset-bottom) + 10px)) + 50px);
+		transform: translateX(-50%);
+	}
+
 	@media (max-width: 640px) {
+		.field-nudge.is-pinned {
+			bottom: calc(max(14px, calc(env(safe-area-inset-bottom) + 6px)) + 44px);
+		}
+
 		.field-caption {
 			bottom: max(14px, calc(env(safe-area-inset-bottom) + 6px));
 			padding: 0 12px;
@@ -189,6 +266,10 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 	const MOST = 520000; // the most dots, however large the screen
 	const SMALL = 250000; // up to this many dots, the smaller files hold detail enough
 	const UPRIGHT = 0.8; // a screen narrower than this share of its height gets the upright paintings
+	const NUDGE = 1.5; // seconds after the opening sequence before "click me!" shows
+	const NUDGE_FOR = 5; // seconds it is on show before it fades for good
+	const NUDGE_GAP = [14, 18]; // how far it sits right of and below the pointer, in pixels
+	const CLICKED = 'home-field-clicked'; // remembered once the picture has been clicked
 
 	// A device that cannot keep up is asked for less, a step at a time: first a
 	// less sharp picture, then fewer (and larger) dots as well. Each step is a
@@ -341,7 +422,95 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 				settle = window.setTimeout(lay, 180);
 			}).observe(canvas);
 
-			figure.addEventListener('click', () => (asked = true));
+			// "click me!", until the picture has been clicked: in this visit or,
+			// as the browser remembers, any earlier one. It follows a mouse over
+			// the picture; on a touch screen it is pinned above the name.
+			const nudge = figure.querySelector<HTMLElement>('[data-nudge]');
+			const mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+			if (!mouse) nudge?.classList.add('is-pinned');
+			let clicked = true;
+			try {
+				clicked = localStorage.getItem(CLICKED) === '1';
+			} catch {
+				// Storage blocked: show it this visit, and forget next time.
+				clicked = false;
+			}
+			let calm = 0; // seconds since the opening sequence went
+			let shown = 0; // seconds it has been on show
+			let entered = false; // its entrance has played
+			let fullWidth = 0; // the pill's width with all its words
+			const pill = nudge?.querySelector<HTMLElement>('[data-nudge-pill]');
+			const words = nudge?.querySelector<HTMLElement>('[data-nudge-text]');
+			const wording = words?.textContent ?? '';
+			let over = false; // the pointer is over the picture itself
+			let pointerX = 0;
+			let pointerY = 0;
+
+			// Beside the pointer, or on its other side near the edge of the screen.
+			const place = () => {
+				if (!nudge || !mouse) return;
+				const [gapX, gapY] = NUDGE_GAP;
+				const width = fullWidth || nudge.offsetWidth;
+				let x = pointerX + gapX;
+				let y = pointerY + gapY;
+				if (x + width > window.innerWidth - 8) x = pointerX - gapX - width;
+				if (y + nudge.offsetHeight > window.innerHeight - 8) y = pointerY - gapY - nudge.offsetHeight;
+				nudge.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+			};
+
+			// The first time it shows: a dot pops up, unrolls into the pill, and
+			// the words are typed out behind a caret. Just a fade, for those who
+			// would sooner not have the motion.
+			const enter = () => {
+				entered = true;
+				if (!pill || !words) return;
+				fullWidth = pill.offsetWidth;
+				place();
+				if (still) return;
+				const height = pill.offsetHeight;
+				words.textContent = '';
+				pill.classList.add('is-typing');
+				pill.animate(
+					[{ transform: 'scale(0.3)' }, { transform: 'scale(1.08)', offset: 0.6 }, { transform: 'scale(1)' }],
+					{ duration: 380, easing: 'ease-out' }
+				);
+				pill.animate([{ width: `${height}px` }, { width: `${fullWidth}px` }], {
+					duration: 620,
+					delay: 120,
+					easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+					fill: 'backwards',
+				});
+				let typed = 0;
+				const type = () => {
+					words.textContent = wording.slice(0, ++typed);
+					if (typed < wording.length) window.setTimeout(type, 55);
+					else window.setTimeout(() => pill.classList.remove('is-typing'), 700);
+				};
+				window.setTimeout(type, 200);
+			};
+
+			// Only the picture counts, not the navigation bar or the name over it.
+			window.addEventListener('pointermove', (event) => {
+				if (event.pointerType !== 'mouse') return;
+				const target = event.target as Element;
+				over = target === canvas || target === figure || target.matches?.('[data-still]');
+				pointerX = event.clientX;
+				pointerY = event.clientY;
+				place();
+			});
+			document.documentElement.addEventListener('pointerleave', () => (over = false));
+
+			figure.addEventListener('click', () => {
+				asked = true;
+				if (clicked) return;
+				clicked = true;
+				nudge?.classList.remove('is-shown');
+				try {
+					localStorage.setItem(CLICKED, '1');
+				} catch {
+					// Not remembered; it will show again on the next visit.
+				}
+			});
 
 			let last = performance.now();
 			let drawn = false;
@@ -354,6 +523,14 @@ const describe = (work: Work) => `${work.by}, ${work.title}, ${work.date}`;
 				last = now;
 				requestAnimationFrame(frame);
 				if (!current) return;
+
+				if (nudge && !clicked && shown < NUDGE_FOR) {
+					calm = introPlaying() ? 0 : calm + elapsed;
+					const showing = calm >= NUDGE && (over || !mouse);
+					if (showing && !entered) enter();
+					if (showing) shown += elapsed;
+					nudge.classList.toggle('is-shown', showing && shown < NUDGE_FOR);
+				}
 
 				if (change < 0) {
 					// The first painting is not timed until the opening sequence has gone.
