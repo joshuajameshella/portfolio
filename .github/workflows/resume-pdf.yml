@@ -3,8 +3,9 @@
 # Remakes the downloadable resume (public/josh-hellawell-resume.pdf) at the
 # start of every month and commits it, so the length of the current role, the
 # total years of experience and the month printed at its foot stay true. The
-# PDF is printed from the resume page by scripts/resume-pdf.mjs, the same way
-# as `npm run resume:pdf` does it by hand.
+# site is built and served as it is in production, and the resume page printed
+# by scripts/resume-pdf.mjs, as `npm run resume:pdf` does by hand. (Not from
+# the dev server: on a fresh machine it can reload the page while it prints.)
 #
 # It can also be run by hand from the Actions tab ("Run workflow"). It commits
 # to the branch it runs on, which for the monthly run is main. A commit made
@@ -28,7 +29,8 @@ concurrency:
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    # A fixed image, so the monthly job does not change under it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       ASTRO_TELEMETRY_DISABLED: 1
@@ -43,10 +45,13 @@ jobs:
       - name: Install
         run: npm ci
 
-      # The dev server keeps running for the rest of the job.
-      - name: Start the site
+      - name: Build the site
+        run: npx astro build
+
+      # The server keeps running for the rest of the job.
+      - name: Serve it
         run: |
-          npx astro dev --port 4321 > astro.log 2>&1 &
+          npx astro preview --port 4321 > astro.log 2>&1 &
           for attempt in $(seq 1 60); do
             if curl -sf http://localhost:4321/print/resume > /dev/null; then exit 0; fi
             sleep 2

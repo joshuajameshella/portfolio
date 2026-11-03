@@ -46,9 +46,12 @@ const profile = mkdtempSync(join(tmpdir(), 'resume-pdf-'));
 // allowed to start; it only ever opens the resume page there.
 const flags = ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run'];
 if (process.env.CI) flags.push('--no-sandbox');
+// On CI, what Chrome says about itself is kept, to show if printing fails.
 const browser = spawn(chrome, [...flags, 'about:blank'], {
-	stdio: 'ignore',
+	stdio: ['ignore', 'ignore', process.env.CI ? 'pipe' : 'ignore'],
 });
+let chromeSaid = '';
+browser.stderr?.on('data', (chunk) => (chromeSaid = (chromeSaid + chunk).slice(-6000)));
 
 try {
 	// Wait for Chrome to come up, then talk to its one page.
@@ -74,7 +77,7 @@ try {
 		if (message.id && pending.has(message.id)) {
 			const { resolve, reject } = pending.get(message.id);
 			pending.delete(message.id);
-			if (message.error) reject(new Error(message.error.message));
+			if (message.error) reject(new Error([message.error.message, message.error.data].filter(Boolean).join(': ')));
 			else resolve(message.result);
 		} else if (waiting.has(message.method)) {
 			waiting.get(message.method)(message.params);
@@ -109,6 +112,7 @@ try {
 	socket.close();
 } catch (error) {
 	console.error(error.message);
+	if (chromeSaid) console.error(`Chrome said:\n${chromeSaid}`);
 	process.exitCode = 1;
 } finally {
 	browser.kill();
