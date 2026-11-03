@@ -74,7 +74,7 @@ export const RESUME: Resume = {
 	employer: 'Wellnourish',
 	location: 'Leeds, England',
 	lede: 'Backend software engineer, with a focus on supporting the growth of startups.',
-	focus: 'Serverless architecture, Go & AWS',
+	focus: 'Go · Serverless · Event-driven systems · Google Cloud & AWS',
 	contact: [
 		{ label: 'josh@hellawell.co.uk', href: 'mailto:josh@hellawell.co.uk' },
 		{ label: 'joshuajameshell.co.uk', href: 'https://joshuajameshell.co.uk' },
@@ -192,18 +192,26 @@ export const RESUME: Resume = {
 	// Every skill here is named in the profile, either in its list of top
 	// skills (Amazon Cognito, Kafka, RabbitMQ) or in the description of a
 	// role, or is used in the Wellnourish repositories (the Google Cloud
-	// group; Pulumi is how that infrastructure is defined).
+	// group; Pulumi is how that infrastructure is defined). Some are named as
+	// recruiters search for them: "Golang" and "GCP" beside the plain names,
+	// JavaScript and Node.js for the MERN stack at the Civil Service, SQL for
+	// Cloud SQL, event-driven systems from Huler, Agile from the Civil
+	// Service. The groups run from the most asked-for down; within a group,
+	// the order packs the tags into as few rows as the sidebar allows.
 	skills: [
-		{ name: 'Languages', skills: ['Go'] },
+		{ name: 'Languages', skills: ['Go (Golang)', 'SQL', 'JavaScript (Node.js)'] },
 		{
-			name: 'Google Cloud',
-			skills: ['Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'Cloud Storage', 'BigQuery', 'Secret Manager', 'Pulumi'],
+			name: 'Google Cloud (GCP)',
+			skills: ['Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'BigQuery', 'Cloud Storage', 'Secret Manager'],
 		},
-		{ name: 'AWS', skills: ['AWS', 'AWS Lambda', 'API Gateway', 'DynamoDB', 'EC2', 'Amazon Cognito'] },
-		{ name: 'Messaging', skills: ['Kafka', 'RabbitMQ'] },
+		{ name: 'AWS', skills: ['Lambda', 'API Gateway', 'DynamoDB', 'EC2', 'Cognito'] },
 		{
-			name: 'Architecture and practice',
-			skills: ['Serverless', 'Hexagonal architecture', 'REST APIs', 'Test-driven development', 'Single Sign-On'],
+			name: 'Architecture',
+			skills: ['Serverless', 'REST APIs', 'Event-driven systems', 'Kafka', 'RabbitMQ', 'Hexagonal architecture'],
+		},
+		{
+			name: 'Delivery',
+			skills: ['Pulumi (IaC)', 'TDD', 'Agile', 'Single Sign-On'],
 		},
 		{ name: 'Healthcare interoperability', skills: ['HL7', 'FHIR'] },
 	],

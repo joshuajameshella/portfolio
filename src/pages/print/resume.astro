@@ -10,19 +10,23 @@
 // A cream sidebar down the left holds a full-length photograph, how to get
 // in touch, the skills and the education; the main column holds the name, the
 // profile and the career, newest first, on a thin line that fades with age.
-// Everything is sized in millimetres and points, as for print.
+// Opposite the name, the website stands out as the one solid block of colour
+// on the sheet, with a QR code so it can be reached from a printed copy too;
+// its type is no bigger than the rest. Everything is sized in millimetres and
+// points, as for print.
 //
 // What it says comes from src/data/resume.ts.
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
+import QRCode from 'qrcode';
 import photo from '../../assets/about-portrait.jpg';
 import { RESUME } from '../../data/resume';
 
 const ACCENT = '#1f4e8c';
 const PAPER = '#e7e1d5'; // what the oldest stretch of the line is mixed towards
 
-const { firstName, lastName, title, employer, location, lede, focus, contact, skills, education } = RESUME;
+const { firstName, lastName, title, location, lede, focus, contact, skills, education } = RESUME;
 
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -54,6 +58,17 @@ const roles = RESUME.roles.map((role, index) => {
 });
 
 const website = contact.find((item) => item.href?.startsWith('http'));
+
+// The website as a QR code, in ink on a clear ground, drawn from the same
+// address as the link so the two always agree.
+const qr = website?.href
+	? await QRCode.toString(website.href, {
+			type: 'svg',
+			margin: 0,
+			errorCorrectionLevel: 'M',
+			color: { dark: '#16161a', light: '#0000' },
+		})
+	: '';
 ---
 
 <html lang="en">
@@ -78,7 +93,19 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 					<h2 class="kicker">Contact</h2>
 					<ul class="contact">
 						<li>{location}</li>
-						{contact.map((item) => <li>{item.href ? <a href={item.href}>{item.label}</a> : item.label}</li>)}
+						{contact.map((item) => (
+							<li>
+								{item === website ? (
+									<a class="contact-site" href={item.href}>
+										{item.label} <span aria-hidden="true">↗</span>
+									</a>
+								) : item.href ? (
+									<a href={item.href}>{item.label}</a>
+								) : (
+									item.label
+								)}
+							</li>
+						))}
 					</ul>
 				</section>
 
@@ -124,8 +151,22 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 
 			<main class="main">
 				<header class="head">
-					<h1 class="name">{firstName} {lastName}</h1>
-					<p class="post">{title} <span>at {employer}</span></p>
+					<div>
+						<h1 class="name">{firstName} {lastName}</h1>
+						<p class="post">{title}</p>
+					</div>
+					{website && (
+						<a class="site" href={website.href}>
+							<span class="site-code" aria-hidden="true" set:html={qr} />
+							<span class="site-text">
+								<span class="site-kicker">See my work</span>
+								<span class="site-url">
+									{website.label} <span aria-hidden="true">↗</span>
+								</span>
+								<span class="site-note">Projects, write-ups and more</span>
+							</span>
+						</a>
+					)}
 				</header>
 
 				<section class="profile">
@@ -294,6 +335,11 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 		color: var(--ink);
 	}
 
+	.contact-site {
+		font-weight: 600;
+		color: var(--accent);
+	}
+
 	.group + .group {
 		margin-top: 3mm;
 	}
@@ -367,6 +413,13 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 		color: var(--ink);
 	}
 
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6mm;
+	}
+
 	.post {
 		margin-top: 2.2mm;
 		font-size: 9.6pt;
@@ -374,13 +427,64 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 		color: var(--ink);
 	}
 
-	.post span {
-		font-weight: 400;
-		color: var(--text);
+	/* The website: a cobalt card opposite the name, the only solid colour on
+	   the sheet, so the eye goes to it first after the name. */
+	.site {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 3mm;
+		padding: 1.2mm 4.2mm 1.2mm 1.2mm;
+		border-radius: 2.4mm;
+		background: var(--accent);
+		color: #fff;
+	}
+
+	/* The code on a white tile, with a quiet zone round it for scanning: as
+	   tall as the name, so the header grows no taller. */
+	.site-code {
+		display: block;
+		width: 12.4mm;
+		height: 12.4mm;
+		padding: 1.1mm;
+		border-radius: 1.1mm;
+		background: #fff;
+	}
+
+	.site-code :global(svg) {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.site-text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.7mm;
+	}
+
+	.site-kicker {
+		font-family: var(--mono);
+		font-size: 6.6pt;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: rgba(255, 255, 255, 0.7);
+	}
+
+	.site-url {
+		font-size: 8.2pt;
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	.site-note {
+		font-size: 7pt;
+		color: rgba(255, 255, 255, 0.78);
 	}
 
 	.profile {
-		margin-top: 5mm;
+		margin-top: 4.4mm;
 		padding-top: 3.6mm;
 		border-top: 0.9pt solid var(--ink);
 	}
