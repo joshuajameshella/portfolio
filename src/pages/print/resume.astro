@@ -10,19 +10,23 @@
 // A cream sidebar down the left holds a full-length photograph, how to get
 // in touch, the skills and the education; the main column holds the name, the
 // profile and the career, newest first, on a thin line that fades with age.
-// Everything is sized in millimetres and points, as for print.
+// Opposite the name, the website stands out as the one solid block of colour
+// on the sheet, with a QR code so it can be reached from a printed copy too;
+// its type is no bigger than the rest. Everything is sized in millimetres and
+// points, as for print.
 //
 // What it says comes from src/data/resume.ts.
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
+import QRCode from 'qrcode';
 import photo from '../../assets/about-portrait.jpg';
 import { RESUME } from '../../data/resume';
 
 const ACCENT = '#1f4e8c';
 const PAPER = '#e7e1d5'; // what the oldest stretch of the line is mixed towards
 
-const { firstName, lastName, title, employer, location, lede, focus, contact, skills, education } = RESUME;
+const { firstName, lastName, title, location, lede, focus, contact, skills, education } = RESUME;
 
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -54,6 +58,17 @@ const roles = RESUME.roles.map((role, index) => {
 });
 
 const website = contact.find((item) => item.href?.startsWith('http'));
+
+// The website as a QR code, in ink on a clear ground, drawn from the same
+// address as the link so the two always agree.
+const qr = website?.href
+	? await QRCode.toString(website.href, {
+			type: 'svg',
+			margin: 0,
+			errorCorrectionLevel: 'M',
+			color: { dark: '#16161a', light: '#0000' },
+		})
+	: '';
 ---
 
 <html lang="en">
@@ -78,7 +93,19 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 					<h2 class="kicker">Contact</h2>
 					<ul class="contact">
 						<li>{location}</li>
-						{contact.map((item) => <li>{item.href ? <a href={item.href}>{item.label}</a> : item.label}</li>)}
+						{contact.map((item) => (
+							<li>
+								{item === website ? (
+									<a class="contact-site" href={item.href}>
+										{item.label} <span aria-hidden="true">↗</span>
+									</a>
+								) : item.href ? (
+									<a href={item.href}>{item.label}</a>
+								) : (
+									item.label
+								)}
+							</li>
+						))}
 					</ul>
 				</section>
 
@@ -124,8 +151,22 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 
 			<main class="main">
 				<header class="head">
-					<h1 class="name">{firstName} {lastName}</h1>
-					<p class="post">{title} <span>at {employer}</span></p>
+					<div>
+						<h1 class="name">{firstName} {lastName}</h1>
+						<p class="post">{title}</p>
+					</div>
+					{website && (
+						<a class="site" href={website.href}>
+							<span class="site-code" aria-hidden="true" set:html={qr} />
+							<span class="site-text">
+								<span class="site-kicker">See my work</span>
+								<span class="site-url">
+									{website.label} <span aria-hidden="true">↗</span>
+								</span>
+								<span class="site-note">Projects, write-ups and more</span>
+							</span>
+						</a>
+					)}
 				</header>
 
 				<section class="profile">
@@ -141,16 +182,35 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 					<ol class="roles">
 						{
 							roles.map((role) => (
-								<li class="role" style={`--tone: ${role.tone}`}>
+								<li class="role" style={`--tone: ${role.tone}; --head: ${role.logo?.height ?? 4.8}mm`}>
 									<div class="role-head">
-										<h3 class="company">{role.company}</h3>
+										<h3 class="company">
+											{role.logo && (
+												<img
+													class="logo"
+													src={role.logo.image.src}
+													alt={role.logo.wordmark ? role.company : ''}
+													style={`height: ${role.logo.height}mm`}
+												/>
+											)}
+											{!role.logo?.wordmark && <span>{role.company}</span>}
+										</h3>
 										<p class="when">
 											{role.dates} <span>· {role.length}</span>
 										</p>
 									</div>
 									<p class="role-title">
 										{role.title}
+										{/* The name in type as well, where the logo stands for it, so
+										    software reading the PDF still finds the employer. */}
+										{role.logo?.wordmark && <span> · {role.company}</span>}
 										{role.town && <span> · {role.town}</span>}
+										{role.engagement && (
+									<>
+										{' '}
+										<span class="engagement">{role.engagement}</span>
+									</>
+								)}
 									</p>
 									{role.summary && <p class="summary">{role.summary}</p>}
 									{role.points.length > 0 && (
@@ -294,6 +354,11 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 		color: var(--ink);
 	}
 
+	.contact-site {
+		font-weight: 600;
+		color: var(--accent);
+	}
+
 	.group + .group {
 		margin-top: 3mm;
 	}
@@ -367,6 +432,13 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 		color: var(--ink);
 	}
 
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6mm;
+	}
+
 	.post {
 		margin-top: 2.2mm;
 		font-size: 9.6pt;
@@ -374,13 +446,64 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 		color: var(--ink);
 	}
 
-	.post span {
-		font-weight: 400;
-		color: var(--text);
+	/* The website: a cobalt card opposite the name, the only solid colour on
+	   the sheet, so the eye goes to it first after the name. */
+	.site {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 3mm;
+		padding: 1.2mm 4.2mm 1.2mm 1.2mm;
+		border-radius: 2.4mm;
+		background: var(--accent);
+		color: #fff;
+	}
+
+	/* The code on a white tile, with a quiet zone round it for scanning: as
+	   tall as the name, so the header grows no taller. */
+	.site-code {
+		display: block;
+		width: 12.4mm;
+		height: 12.4mm;
+		padding: 1.1mm;
+		border-radius: 1.1mm;
+		background: #fff;
+	}
+
+	.site-code :global(svg) {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.site-text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.7mm;
+	}
+
+	.site-kicker {
+		font-family: var(--mono);
+		font-size: 6.6pt;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: rgba(255, 255, 255, 0.7);
+	}
+
+	.site-url {
+		font-size: 8.2pt;
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	.site-note {
+		font-size: 7pt;
+		color: rgba(255, 255, 255, 0.78);
 	}
 
 	.profile {
-		margin-top: 5mm;
+		margin-top: 4.4mm;
 		padding-top: 3.6mm;
 		border-top: 0.9pt solid var(--ink);
 	}
@@ -400,7 +523,7 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 	}
 
 	.experience {
-		margin-top: 4.2mm;
+		margin-top: 3.6mm;
 	}
 
 	.kicker--rule {
@@ -420,14 +543,14 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 	   begins. */
 	.role {
 		position: relative;
-		padding: 0 0 2.6mm 5mm;
+		padding: 0 0 2.2mm 5mm;
 		break-inside: avoid;
 	}
 
 	.role::before {
 		content: '';
 		position: absolute;
-		top: 2.2mm;
+		top: calc(var(--head) / 2 + 0.2mm);
 		bottom: 0;
 		left: 0.7mm;
 		width: 1.1pt;
@@ -437,7 +560,7 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 	.role::after {
 		content: '';
 		position: absolute;
-		top: 1.2mm;
+		top: calc(var(--head) / 2 - 0.8mm);
 		left: 0;
 		width: 1.6mm;
 		height: 1.6mm;
@@ -453,17 +576,29 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 
 	.role-head {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 4mm;
 	}
 
+	/* The employer's logo, or its crest beside its name, in greys so the
+	   website's card stays the one colour on the sheet. */
 	.company {
+		display: flex;
+		align-items: center;
+		gap: 1.8mm;
+		min-height: var(--head);
 		font-family: var(--serif);
 		font-size: 13.5pt;
 		font-weight: 400;
 		line-height: 1;
 		color: var(--ink);
+	}
+
+	.logo {
+		display: block;
+		width: auto;
+		filter: grayscale(1) contrast(1.2) brightness(0.82);
 	}
 
 	.when {
@@ -487,6 +622,21 @@ const website = contact.find((item) => item.href?.startsWith('http'));
 	.role-title span {
 		font-weight: 400;
 		color: var(--muted);
+	}
+
+	/* The kind of engagement, when it is worth saying, said quietly. */
+	.role-title .engagement {
+		display: inline-block;
+		margin-left: 0.8mm;
+		padding: 0.25mm 1.5mm 0.15mm;
+		border: 0.6pt solid rgba(22, 22, 26, 0.3);
+		border-radius: 999px;
+		font-family: var(--mono);
+		font-size: 5.8pt;
+		letter-spacing: 0.12em;
+		line-height: 1.4;
+		text-transform: uppercase;
+		vertical-align: 0.2mm;
 	}
 
 	.summary {

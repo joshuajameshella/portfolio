@@ -14,9 +14,22 @@
 // Definition Health summary put in the past tense now that the role has
 // ended). The profile says nothing of the work at Wellnourish, so its
 // summary and the Google Cloud skills are drawn from the Wellnourish
-// repositories themselves; add points to it as there is work to show. The website link is the site's own; links to social profiles are
-// deliberately left off.
+// repositories themselves; add points to it as there is work to show. A
+// role can carry a short tag after its title (`engagement`): Wellnourish
+// was a short, informal engagement to get the app on to the app stores, so
+// it is marked as a contract. The website link is the site's own;
+// links to social profiles are deliberately left off.
+//
+// Each role carries its employer's logo, the same files as the about page's
+// timeline (src/assets/logos).
 // British English throughout. No em-dashes.
+
+import type { ImageMetadata } from 'astro';
+import wellnourishLogo from '../assets/logos/wellnourish.png';
+import definitionHealthLogo from '../assets/logos/definition-health.svg';
+import hulerLogo from '../assets/logos/huler.png';
+import iceTravelGroupLogo from '../assets/logos/ice-travel-group.png';
+import ministryOfDefenceLogo from '../assets/logos/ministry-of-defence.png';
 
 export interface Contact {
 	label: string; // what is printed
@@ -30,10 +43,20 @@ export interface Point {
 	skills?: string[];
 }
 
+export interface Logo {
+	image: ImageMetadata;
+	height: number; // in millimetres on the resume, set by eye per logo
+	// True when the logo spells out the company's name, so it can stand in
+	// for the name; a crest or symbol goes beside the name instead.
+	wordmark: boolean;
+}
+
 export interface Role {
 	id: string; // used in the page's addresses, example "definition-health"
 	company: string;
+	logo?: Logo;
 	title: string;
+	engagement?: string; // a short tag after the title, example "Contract"
 	start: string; // year and month, example "2022-05"
 	end?: string; // left out for the present role
 	location?: string; // left out where the profile gives none
@@ -74,7 +97,7 @@ export const RESUME: Resume = {
 	employer: 'Wellnourish',
 	location: 'Leeds, England',
 	lede: 'Backend software engineer, with a focus on supporting the growth of startups.',
-	focus: 'Serverless architecture, Go & AWS',
+	focus: 'Go · Serverless · Event-driven systems · Google Cloud & AWS',
 	contact: [
 		{ label: 'josh@hellawell.co.uk', href: 'mailto:josh@hellawell.co.uk' },
 		{ label: 'joshuajameshell.co.uk', href: 'https://joshuajameshell.co.uk' },
@@ -83,7 +106,9 @@ export const RESUME: Resume = {
 		{
 			id: 'wellnourish',
 			company: 'Wellnourish',
+			logo: { image: wellnourishLogo, height: 3.6, wordmark: true },
 			title: 'Senior Software Engineer',
+			engagement: 'Contract',
 			start: '2026-05',
 			location: 'Fareham, England',
 			summary:
@@ -94,6 +119,7 @@ export const RESUME: Resume = {
 		{
 			id: 'definition-health',
 			company: 'Definition Health',
+			logo: { image: definitionHealthLogo, height: 5.4, wordmark: true },
 			title: 'Backend Software Engineer',
 			start: '2022-05',
 			end: '2026-05',
@@ -121,6 +147,7 @@ export const RESUME: Resume = {
 		{
 			id: 'huler',
 			company: 'Huler',
+			logo: { image: hulerLogo, height: 4.4, wordmark: true },
 			title: 'Backend Software Engineer',
 			start: '2021-05',
 			end: '2022-05',
@@ -146,6 +173,7 @@ export const RESUME: Resume = {
 		{
 			id: 'ice-travel-group',
 			company: 'Ice Travel Group',
+			logo: { image: iceTravelGroupLogo, height: 7, wordmark: true },
 			title: 'Backend Software Engineer',
 			start: '2019-09',
 			end: '2021-05',
@@ -168,6 +196,8 @@ export const RESUME: Resume = {
 		{
 			id: 'uk-civil-service',
 			company: 'UK Civil Service',
+			// The work was for the Ministry of Defence, whose crest this is.
+			logo: { image: ministryOfDefenceLogo, height: 6, wordmark: false },
 			title: 'Software Engineer',
 			start: '2017-08',
 			end: '2019-08',
@@ -192,18 +222,26 @@ export const RESUME: Resume = {
 	// Every skill here is named in the profile, either in its list of top
 	// skills (Amazon Cognito, Kafka, RabbitMQ) or in the description of a
 	// role, or is used in the Wellnourish repositories (the Google Cloud
-	// group; Pulumi is how that infrastructure is defined).
+	// group; Pulumi is how that infrastructure is defined), or is my own word
+	// (React and Next.js). Some are named as recruiters search for them:
+	// "Golang" and "GCP" beside the plain names, event-driven systems from
+	// Huler, Agile from the Civil Service. The groups run from the most
+	// asked-for down; within a group, the order packs the tags into as few
+	// rows as the sidebar allows.
 	skills: [
-		{ name: 'Languages', skills: ['Go'] },
+		{ name: 'Languages and frameworks', skills: ['Go (Golang)', 'React', 'Next.js'] },
 		{
-			name: 'Google Cloud',
-			skills: ['Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'Cloud Storage', 'BigQuery', 'Secret Manager', 'Pulumi'],
+			name: 'Google Cloud (GCP)',
+			skills: ['Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'BigQuery', 'Cloud Storage', 'Secret Manager'],
 		},
-		{ name: 'AWS', skills: ['AWS', 'AWS Lambda', 'API Gateway', 'DynamoDB', 'EC2', 'Amazon Cognito'] },
-		{ name: 'Messaging', skills: ['Kafka', 'RabbitMQ'] },
+		{ name: 'AWS', skills: ['Lambda', 'API Gateway', 'DynamoDB', 'EC2', 'Cognito'] },
 		{
-			name: 'Architecture and practice',
-			skills: ['Serverless', 'Hexagonal architecture', 'REST APIs', 'Test-driven development', 'Single Sign-On'],
+			name: 'Architecture',
+			skills: ['Serverless', 'REST APIs', 'Event-driven systems', 'Kafka', 'RabbitMQ', 'Hexagonal architecture'],
+		},
+		{
+			name: 'Delivery',
+			skills: ['Pulumi (IaC)', 'TDD', 'Agile', 'Single Sign-On'],
 		},
 		{ name: 'Healthcare interoperability', skills: ['HL7', 'FHIR'] },
 	],

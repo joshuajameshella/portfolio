@@ -13,7 +13,9 @@
 //
 //   npm run resume:pdf -- https://joshuajameshell.co.uk/print/resume
 //
-// If Chrome is not in the usual place, give its path in CHROME_PATH.
+// If Chrome is not in the usual place, give its path in CHROME_PATH. Once a
+// month, .github/workflows/resume-pdf.yml runs this on GitHub and commits the
+// result.
 // British English throughout. No em-dashes.
 
 import { spawn } from 'node:child_process';
@@ -40,9 +42,16 @@ if (!chrome) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), 'resume-pdf-'));
-const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], {
-	stdio: 'ignore',
+// On a CI machine (the monthly GitHub Action), Chrome's sandbox may not be
+// allowed to start; it only ever opens the resume page there.
+const flags = ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run'];
+if (process.env.CI) flags.push('--no-sandbox');
+// On CI, what Chrome says about itself is kept, to show if printing fails.
+const browser = spawn(chrome, [...flags, 'about:blank'], {
+	stdio: ['ignore', 'ignore', process.env.CI ? 'pipe' : 'ignore'],
 });
+let chromeSaid = '';
+browser.stderr?.on('data', (chunk) => (chromeSaid = (chromeSaid + chunk).slice(-6000)));
 
 try {
 	// Wait for Chrome to come up, then talk to its one page.
@@ -68,7 +77,7 @@ try {
 		if (message.id && pending.has(message.id)) {
 			const { resolve, reject } = pending.get(message.id);
 			pending.delete(message.id);
-			if (message.error) reject(new Error(message.error.message));
+			if (message.error) reject(new Error([message.error.message, message.error.data].filter(Boolean).join(': ')));
 			else resolve(message.result);
 		} else if (waiting.has(message.method)) {
 			waiting.get(message.method)(message.params);
@@ -103,6 +112,7 @@ try {
 	socket.close();
 } catch (error) {
 	console.error(error.message);
+	if (chromeSaid) console.error(`Chrome said:\n${chromeSaid}`);
 	process.exitCode = 1;
 } finally {
 	browser.kill();
