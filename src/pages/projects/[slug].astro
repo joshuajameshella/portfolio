@@ -160,7 +160,14 @@ const hasImage = Boolean(image);
 						)
 					}
 				</div>
-				{hasImage && data.imageCaption && <figcaption class="caption">{data.imageCaption}</figcaption>}
+				{
+					hasImage && data.imageCaption && (
+						<figcaption class="caption">
+							{data.imageCaption}
+							{data.imageSubtext && <span class="caption-subtext">{data.imageSubtext}</span>}
+						</figcaption>
+					)
+				}
 			</figure>
 
 			{
@@ -676,6 +683,9 @@ const hasImage = Boolean(image);
 	.logo {
 		width: auto;
 		height: 0.75em;
+		/* An app icon keeps the rounded corners it has on a phone. A logo
+		   with a clear background is unchanged by them. */
+		border-radius: 22%;
 		margin-right: 0.22em;
 		vertical-align: baseline;
 	}
@@ -714,6 +724,16 @@ const hasImage = Boolean(image);
 		font-size: 0.75rem;
 		line-height: 1.5;
 		color: var(--muted);
+	}
+
+	/* An aside under the picture's name, in the titles' italic. */
+	.caption-subtext {
+		display: block;
+		margin-top: 2px;
+		font-family: var(--display);
+		font-style: italic;
+		font-size: 1.05rem;
+		color: var(--ink);
 	}
 
 	/* Placeholder gradient and shapes, for a project with no picture yet. */
@@ -1046,6 +1066,31 @@ const hasImage = Boolean(image);
 	/* A picture on its own, such as a chart, with room either side of it. */
 	.prose :global(p:has(> img:only-child)) {
 		margin: 2em 0;
+	}
+
+	/* A screen recording from a phone: phone sized, with a phone's rounded
+	   corners and the hero's soft shadow, and a caption in the hero's small
+	   type. Written in the Markdown as <figure class="phone-video">. */
+	.prose :global(.phone-video) {
+		margin: 2em 0;
+	}
+	.prose :global(.phone-video video) {
+		display: block;
+		width: min(100%, 320px);
+		height: auto;
+		aspect-ratio: 720 / 1564;
+		margin: 0 auto;
+		border-radius: 28px;
+		background: #111;
+		box-shadow: 0 18px 40px rgba(42, 37, 33, 0.16);
+	}
+	.prose :global(.phone-video figcaption) {
+		margin-top: 14px;
+		font-family: var(--sans);
+		font-size: 0.75rem;
+		line-height: 1.5;
+		text-align: center;
+		color: var(--muted);
 	}
 
 	/* Pictures open larger when clicked (see the second script). */

@@ -35,6 +35,9 @@ const projects = defineCollection({
 			imagePosition: z.string().default('center'),
 			// A line in small type under the post's cover art, naming it.
 			imageCaption: z.string().optional(),
+			// A second line under the caption, in italics, example "You are what
+			// you eat!". Shown only with a caption.
+			imageSubtext: z.string().optional(),
 			// The project's own logo, shown before its title on the projects page
 			// and the post, for a project that has one.
 			logo: image().optional(),
@@ -49,6 +52,9 @@ const projects = defineCollection({
 			// How far the project has come, 0 to 1: how much of its statue is
 			// carved free of the block. 1 is finished.
 			progress: z.number().min(0).max(1).default(0.5),
+			// Where the project itself lives, out on the web: its website or its
+			// App Store page. Given one, the projects page adds a "View" button.
+			link: z.string().url().optional(),
 		}),
 });
 
