@@ -11,11 +11,12 @@
 //
 // The models are 3D scans from Wikimedia Commons, each reduced to 130,000
 // triangles and compressed with meshopt, in public/models. Two are under
-// CC BY-SA 4.0 and must be credited wherever they are shown (`credit` and
-// `licence` below); the projects page no longer shows a credit.
+// CC BY-SA 4.0 and one under CC BY 4.0, and those three must be credited
+// wherever they are shown (`credit` and `licence` below); the projects page
+// no longer shows a credit.
 // British English throughout. No em-dashes.
 
-export const SCULPTURE_IDS = ['david', 'thinker', 'venus', 'discobolus'] as const;
+export const SCULPTURE_IDS = ['david', 'thinker', 'venus', 'discobolus', 'demeter', 'victory'] as const;
 export type SculptureId = (typeof SCULPTURE_IDS)[number];
 
 export interface Sculpture {
@@ -68,5 +69,32 @@ export const SCULPTURES: Sculpture[] = [
 		model: '/models/discobolus.glb',
 		height: 0.95,
 		credit: 'Statens Museum for Kunst, CC0',
+	},
+	{
+		// Demeter of Knidos, about 350 BC, the goddess of grain and the harvest
+		// (the Roman Ceres, who gave us "cereal"). The Statens Museum for Kunst's
+		// scan of its cast (KAS128) of the British Museum's statue, public domain.
+		id: 'demeter',
+		title: 'Demeter of Knidos',
+		artist: 'unknown Greek sculptor',
+		model: '/models/demeter-of-knidos.glb',
+		height: 1.0,
+		credit: 'Statens Museum for Kunst, public domain',
+	},
+	{
+		// The Winged Victory of Samothrace, about 190 BC: Nike, the goddess of
+		// victory, landing on the prow of a ship. She stands at the top of the
+		// Daru staircase in the Louvre. Scan by p_moraiti on Sketchfab, under
+		// CC BY 4.0, so she must be credited wherever she is shown. The scan is
+		// softer and noisier than the others, so it was smoothed (60 Taubin
+		// passes, which lift noise without shrinking the figure) before being
+		// reduced: more than that and the wing feathers melt.
+		id: 'victory',
+		title: 'Winged Victory of Samothrace',
+		artist: 'unknown Greek sculptor',
+		model: '/models/winged-victory-of-samothrace.glb',
+		height: 1.3,
+		credit: 'p_moraiti on Sketchfab, CC BY 4.0',
+		licence: 'https://creativecommons.org/licenses/by/4.0/',
 	},
 ];

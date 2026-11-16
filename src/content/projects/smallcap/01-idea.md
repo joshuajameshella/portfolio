@@ -1,6 +1,6 @@
 ---
 title: The Idea
-date: 2026-10-28
+date: 2026-08-20
 ---
 
 My bookcase is full of books by famous investors, and I have nobody to talk to about any of them.

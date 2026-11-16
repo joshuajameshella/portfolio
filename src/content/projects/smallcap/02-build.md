@@ -1,6 +1,6 @@
 ---
 title: The Build
-date: 2026-11-03
+date: 2026-09-12
 ---
 
 Every great tech company starts in a garage. Well, Smallcap gets to start its life in similar cramped, dusty conditions: on a Mac mini at home, with 8GB of memory and, as of a month ago, just 2.9GB of free disk space.

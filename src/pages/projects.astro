@@ -58,6 +58,7 @@ const sculptureFor = (name: string | undefined, position: number) =>
 					href: `/projects/${project.id}`,
 					sculpture: sculptureFor(project.data.sculpture, position),
 					progress: project.data.progress,
+					link: project.data.link,
 				}))}
 			/>
 		</main>

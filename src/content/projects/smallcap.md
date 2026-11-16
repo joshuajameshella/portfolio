@@ -12,5 +12,6 @@ logo: ../../assets/logos/smallcap.svg
 publishDate: 2025-03-14
 draft: false
 sculpture: thinker
+link: https://smallcap.finance/
 progress: 0.8                     # stand-in: how far the project has come, 0 to 1
 ---

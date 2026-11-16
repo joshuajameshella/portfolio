@@ -7,8 +7,9 @@
 // for the stage, and src/data/sculptures.ts for the statues), and the one in
 // view fills most of the height of the window. On a wide screen it stands left
 // of centre with the words in a column to its right: the project's number,
-// title, a line about it, how far it has come and a button, with arrows to step
-// from one project to the next. On a narrow screen the words go underneath.
+// title, a line about it, how far it has come and a button to read about it
+// (with a second, "View", out to the project itself where it has a `link`),
+// with arrows to step from one project to the next. On a narrow screen the words go underneath.
 //
 // A sideways swipe on the stage, or the arrow keys, step along too, and a tap
 // on the statue opens the project in view, once its carving has begun (at 0%
@@ -27,6 +28,7 @@ interface Project {
 	href: string;
 	sculpture: Sculpture;
 	progress: number; // 0 to 1
+	link?: string; // the project's own website or store page, opened in a new tab
 }
 
 interface Props {
@@ -74,16 +76,30 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 						<p class="card-progress">
 							<span data-progress>{Math.round(project.progress * 100)}% carved</span>
 						</p>
-						{/* There is nothing to see until the carving has begun. */}
-						{project.progress > 0 ? (
-							<a class="card-cta" href={project.href} data-link>
-								View project
-							</a>
-						) : (
-							<button class="card-cta" type="button" disabled data-link>
-								View project
-							</button>
-						)}
+						<div class="card-actions">
+							{/* There is nothing to read until the carving has begun. */}
+							{project.progress > 0 ? (
+								<a class="card-cta" href={project.href} data-link>
+									Read project
+								</a>
+							) : (
+								<button class="card-cta" type="button" disabled data-link>
+									Read project
+								</button>
+							)}
+							{project.link && (
+								<a
+									class="card-cta card-cta-out"
+									href={project.link}
+									target="_blank"
+									rel="noopener"
+									aria-label={`View ${project.title} (opens in a new tab)`}
+								>
+									View
+									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"></path></svg>
+								</a>
+							)}
+						</div>
 					</article>
 				))
 			}
@@ -220,6 +236,7 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 	.card-logo {
 		width: auto;
 		height: 0.75em;
+		border-radius: 22%; /* an app icon's rounded corners */
 		margin-right: 0.25em;
 		vertical-align: baseline;
 	}
@@ -278,9 +295,16 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 		transform: scale(1);
 	}
 
+	/* The buttons, side by side. */
+	.card-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin-top: 28px;
+	}
 	.card-cta {
 		display: inline-flex;
-		margin-top: 28px;
+		align-items: center;
 		padding: 9px 18px;
 		border: 1px solid rgba(42, 37, 33, 0.35);
 		border-radius: 999px;
@@ -346,6 +370,17 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 	.card-cta:focus-visible {
 		outline: 2px solid var(--ink);
 		outline-offset: 3px;
+	}
+	/* Out to the project itself: the arrow points away from the page, and
+	   nudges further out on hover. */
+	.card-cta-out {
+		gap: 8px;
+	}
+	.card-cta-out svg {
+		transition: transform 0.18s ease;
+	}
+	.card-cta-out:hover svg {
+		transform: translate(2px, -2px);
 	}
 
 	/* A narrow screen: the statue above, how far it has come just under it,
@@ -414,7 +449,8 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 			text-wrap: balance;
 		}
 
-		.card-cta {
+		.card-actions {
+			justify-content: center;
 			margin-top: 18px;
 		}
 
@@ -453,7 +489,8 @@ const pieces = projects.map(({ sculpture, progress }) => ({
 		.card,
 		.card.is-shown,
 		.arrow,
-		.status {
+		.status,
+		.card-cta-out svg {
 			transition: none;
 		}
 	}
