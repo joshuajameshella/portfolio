@@ -2,105 +2,109 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Richter scale of death</title>
+<title>The Richter scale of death</title>
+<!-- Editorial style, to sit on the article page: the page's cream background,
+     its serif faces, a muted rust for terrorism and slate for everything else
+     (checked with the dataviz palette validator against #f1eee7). -->
 <style>
   :root {
-    --ink: #1a1a1a; --ink-2: #4a4a4a; --ink-3: #6e6e6e; --rule: #e3e3e3; --grid: #ececec;
-    --terror: #F07333; --other: #2A7DE1; --accent: #2A7DE1;
+    --paper: #f1eee7; --ink: #1d1b18; --ink-2: #4b4740; --ink-3: #7a746a; --hair: #d9d3c7;
+    --terror: #C24A1F; --other: #6F8497;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #fff; }
-  body { width: 1000px; padding: 44px 58px 40px; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
-  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
-  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin-top: 14px; line-height: 1.15; }
-  .sub { font-size: 16px; color: var(--ink-2); margin-top: 10px; }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
-  .tile b { display: block; font-size: 34px; font-weight: 600; letter-spacing: -0.01em; }
-  .tile span { display: block; font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.35; }
-  .legend { display: flex; gap: 26px; margin-top: 22px; font-size: 14px; color: var(--ink-2); }
-  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
-  .plot { position: relative; margin-top: 18px; }
-  .row { display: grid; grid-template-columns: 300px 1fr; align-items: center; height: 42px; }
-  .label { font-size: 13.5px; color: var(--ink); padding-right: 16px; line-height: 1.2; }
-  .label small { color: var(--ink-3); font-size: 12px; }
-  .track { position: relative; height: 42px; }
-  .bar { position: absolute; left: 0; top: 14px; height: 13px; border-radius: 0 4px 4px 0; }
-  .val { position: absolute; top: 10px; font-size: 13px; color: var(--ink); white-space: nowrap; background: #fff; padding: 1px 6px 1px 0; z-index: 2; }
-  .val em { font-style: normal; color: var(--ink-3); margin-left: 6px; }
-  .grid { position: absolute; top: 0; bottom: 0; left: 300px; right: 0; pointer-events: none; }
-  .gl { position: absolute; top: -6px; bottom: 0; width: 1px; background: var(--grid); }
-  .line5 { position: absolute; top: -34px; bottom: 0; width: 0; border-left: 2px dashed var(--ink); }
-  .line5 span { position: absolute; top: 0; left: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .axis { display: grid; grid-template-columns: 300px 1fr; margin-top: 8px; border-top: 1px solid #c8c8c8; padding-top: 8px; }
-  .ticks { position: relative; height: 34px; }
-  .tick { position: absolute; transform: translateX(-50%); text-align: center; font-size: 12.5px; color: var(--ink-2); line-height: 1.3; white-space: nowrap; }
-  .tick small { display: block; color: var(--ink-3); font-size: 11.5px; }
-  .axis-name { font-size: 12.5px; color: var(--ink-2); line-height: 1.3; }
-  .notes { margin-top: 26px; font-size: 11.5px; color: var(--ink-3); line-height: 1.6; }
+  html, body { background: var(--paper); }
+  body { width: 1000px; padding: 48px 56px 40px; color: var(--ink); font-family: "Iowan Old Style", "Palatino", Georgia, serif; }
+  h1 { text-wrap: balance; font-size: 31px; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; max-width: 760px; }
+  .dek { font-family: Charter, Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--ink-2); margin-top: 10px; max-width: 760px; }
+  .key { font-family: Charter, Georgia, serif; font-size: 14px; color: var(--ink-2); margin-top: 18px; display: flex; gap: 22px; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+  .rule { height: 1px; background: var(--ink); margin-top: 22px; }
+  svg { display: block; margin-top: 6px; overflow: visible; }
+  svg text { font-family: Charter, Georgia, serif; }
+  svg .halo { paint-order: stroke; stroke: #f1eee7; stroke-width: 5px; stroke-linejoin: round; }
+  svg .num { font-family: "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .notes { font-family: Charter, Georgia, serif; font-size: 12px; line-height: 1.6; color: var(--ink-3); margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
 </style>
 </head>
 <body>
-  <p class="eyebrow">The Richter scale of death</p>
-  <h1>Thirteen years on, no attack has come close to the line</h1>
-  <p class="sub">Deaths counted in powers of ten, as Nathan Myhrvold did in 2013. M3 is 1,000 deaths, M6 is a million.</p>
+  <h1>No terrorist attack has ever come close to the line</h1>
+  <p class="dek">Deaths counted in powers of ten, like the Richter scale for earthquakes: each step is ten times the one before. M3 is a thousand deaths, M6 a million.</p>
+  <div class="key"><span><i style="background:var(--terror)"></i>Terrorism</span><span><i style="background:var(--other)"></i>Everything else</span></div>
+  <div class="rule"></div>
 
-  <div class="tiles">
-    <div class="tile"><b>M3.5</b><span>9/11, still the deadliest terrorist attack on record</span></div>
-    <div class="tile"><b>M3.2</b><span>the deadliest since 2013: Camp Speicher, Iraq</span></div>
-    <div class="tile"><b>M5.0</b><span>where Myhrvold’s “strategic” attacks begin: 100,000 deaths</span></div>
-    <div class="tile"><b>0</b><span>single attacks that have ever reached it</span></div>
-  </div>
-
-  <div class="legend"><span><i style="background:var(--terror)"></i>Terrorism</span><span><i style="background:var(--other)"></i>Everything else</span></div>
-
-  <div class="plot" id="plot">
-    <div class="grid" id="grid"></div>
-  </div>
-  <div class="axis"><div class="axis-name">Magnitude<br><small style="color:var(--ink-3)">and deaths</small></div><div class="ticks" id="ticks"></div></div>
+  <svg id="chart" width="888" height="742"></svg>
 
   <p class="notes">
-    Magnitude is the number of zeros in the death toll (log<sub>10</sub>), so each step is ten times the one before.<br>
-    Terrorism 1970 to 2020: Global Terrorism Database (START, University of Maryland) via Our World in Data; the database has no figures for 1993. 2025: Global Terrorism Index 2026.<br>
-    COVID-19: confirmed deaths reported to the WHO, via Our World in Data, to 8 November 2026. Roads: WHO Global Status Report on Road Safety 2023 (2021 figure), NHTSA, Department for Transport.<br>
-    Attacks: UN investigators, UNITAD (Camp Speicher), Israeli government (7 October), Somali government committee (Mogadishu), Danzig et al., CNAS (Tokyo).
+    Magnitude is log<sub>10</sub> of the death toll. Terrorism 1970 to 2020: Global Terrorism Database (START, University of Maryland) via Our World in Data; it has no figures for 1993.
+    Second World War: common estimates run from 70 to 85 million deaths. COVID-19: confirmed deaths reported to the WHO, via Our World in Data, to 8 November 2026.
+    Roads: WHO Global Status Report on Road Safety 2023 (2021 figure), NHTSA, Department for Transport. Attacks: UNITAD (Camp Speicher), Israeli government (7 October),
+    Somali government committee (Mogadishu), Danzig et al., CNAS (Tokyo).
   </p>
 
 <script>
 const rows = [
-  ["COVID-19, the world", "confirmed deaths, 2020 to 2026", 7118264, "other", "7.1 million"],
-  ["COVID-19, United States", "confirmed deaths, 2020 to 2026", 1240795, "other", "1.24 million"],
-  ["Road deaths, the world", "a single year (2021)", 1190000, "other", "1.19 million"],
-  ["Terrorism, the world", "every death recorded, 1970 to 2020", 476897, "terror", "476,897"],
-  ["Terrorism, the world", "its worst year (2014)", 44581, "terror", "44,581"],
-  ["Road deaths, United States", "a single year (2024)", 39254, "other", "39,254"],
-  ["Terrorism, the world", "last year (2025)", 5582, "terror", "5,582"],
-  ["9/11, United States", "11 September 2001", 2977, "terror", "2,977"],
-  ["Camp Speicher massacre, Iraq", "June 2014", 1700, "terror", "about 1,700"],
-  ["Road deaths, Great Britain", "a single year (2024)", 1602, "other", "1,602"],
-  ["7 October attack, Israel", "2023", 1200, "terror", "about 1,200"],
-  ["Truck bombing, Mogadishu", "October 2017", 587, "terror", "587"],
-  ["Terrorism, United Kingdom", "every death recorded, 2013 to 2020", 70, "terror", "70"],
-  ["Manchester Arena bombing", "May 2017", 22, "terror", "22"],
-  ["Tokyo subway sarin attack", "March 1995", 13, "terror", "13"],
+  ['Second World War', 'all deaths, 1939 to 1945', 75000000, 'other', 'about 75 million'],
+  ['COVID-19, the world', 'confirmed deaths, 2020 to 2026', 7118264, 'other', '7.1 million'],
+  ['COVID-19, United States', 'confirmed deaths, 2020 to 2026', 1240795, 'other', '1.24 million'],
+  ['Road deaths, the world', 'a single year, 2021', 1190000, 'other', '1.19 million'],
+  ['Terrorism, the world', 'every death recorded, 1970 to 2020', 476897, 'terror', '476,897'],
+  ['Road deaths, United States', 'a single year, 2024', 39254, 'other', '39,254'],
+  ['9/11', '11 September 2001', 2977, 'terror', '2,977'],
+  ['Camp Speicher massacre, Iraq', 'June 2014', 1700, 'terror', 'about 1,700'],
+  ['Road deaths, Great Britain', 'a single year, 2024', 1602, 'other', '1,602'],
+  ['7 October attack, Israel', '2023', 1200, 'terror', 'about 1,200'],
+  ['Truck bombing, Mogadishu', 'October 2017', 587, 'terror', '587'],
+  ['Terrorism, United Kingdom', 'every death recorded, 2013 to 2020', 70, 'terror', '70'],
+  ['Manchester Arena bombing', 'May 2017', 22, 'terror', '22'],
+  ['Tokyo subway sarin attack', 'March 1995', 13, 'terror', '13'],
 ];
-const MAX = 8, W = 1000 - 116 - 300;   // track width in px
-const x = m => (m / MAX) * W;
-const plot = document.getElementById('plot'), grid = document.getElementById('grid');
-for (let m = 0; m <= MAX; m++) { const g = document.createElement('div'); g.className = 'gl'; g.style.left = x(m) + 'px'; grid.appendChild(g); }
-const l5 = document.createElement('div'); l5.className = 'line5'; l5.style.left = x(5) + 'px';
-l5.innerHTML = '<span>Myhrvold’s “strategic” line, M5</span>'; grid.appendChild(l5);
-plot.style.paddingTop = '30px';
-for (const [name, sub, deaths, kind, shown] of rows) {
-  const m = Math.log10(deaths);
-  const r = document.createElement('div'); r.className = 'row';
-  r.innerHTML = `<div class="label">${name}<br><small>${sub}</small></div>
-    <div class="track"><div class="bar" style="width:${x(m)}px;background:var(--${kind})"></div>
-    <div class="val" style="left:${x(m) + 8}px"><b>M${m.toFixed(1)}</b><em>${shown}</em></div></div>`;
-  plot.appendChild(r);
+const COLOUR = { terror: '#C24A1F', other: '#6F8497' };
+
+const svg = document.getElementById('chart');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+
+// Columns: names | the scale | the death toll.
+const L = 268, R = 888 - 150, TOP = 46, ROW = 46, MAX = 8;
+const x = m => L + m / MAX * (R - L);
+const B = TOP + rows.length * ROW;
+
+// Column heads.
+el('text', { x: 0, y: 24, 'font-size': 13, fill: '#7a746a', 'font-style': 'italic' }, 'What');
+el('text', { x: 888, y: 24, 'font-size': 13, fill: '#7a746a', 'font-style': 'italic', 'text-anchor': 'end' }, 'Deaths');
+
+// Faint verticals at each whole magnitude.
+for (let m = 0; m <= MAX; m++) {
+  el('line', { x1: x(m), x2: x(m), y1: TOP - 8, y2: B, stroke: '#ddd7cb', 'stroke-width': 1 });
 }
-const deathsLabel = ['1', '10', '100', '1,000', '10,000', '100,000', '1 million', '10 million', '100 million'];
-const ticks = document.getElementById('ticks');
-for (let m = 0; m <= MAX; m++) { const t = document.createElement('div'); t.className = 'tick'; t.style.left = x(m) + 'px'; t.innerHTML = `M${m}<small>${deathsLabel[m]}</small>`; ticks.appendChild(t); }
+
+// The M5 line: where the worst warnings begin.
+el('line', { x1: x(5), x2: x(5), y1: TOP - 30, y2: B + 4, stroke: '#1d1b18', 'stroke-width': 1.25, 'stroke-dasharray': '4 4' });
+el('text', { x: x(5) - 8, y: TOP - 20, 'font-size': 13.5, 'font-style': 'italic', fill: '#1d1b18', 'text-anchor': 'end' }, 'M5, 100,000 deaths: where the worst warnings begin');
+
+rows.forEach(([name, sub, deaths, kind, shown], i) => {
+  const cy = TOP + i * ROW + ROW / 2;
+  const m = Math.log10(deaths);
+  // A hairline between rows.
+  el('line', { x1: 0, x2: 888, y1: TOP + (i + 1) * ROW, y2: TOP + (i + 1) * ROW, stroke: '#e4dfd4', 'stroke-width': 1 });
+  el('text', { x: 0, y: cy - 2, 'font-size': 15, fill: '#1d1b18' }, name);
+  el('text', { x: 0, y: cy + 15, 'font-size': 12.5, fill: '#7a746a', 'font-style': 'italic' }, sub);
+  // Stem from M0, then the dot.
+  el('line', { x1: x(0), x2: x(m), y1: cy, y2: cy, stroke: COLOUR[kind], 'stroke-width': 1.5, 'stroke-opacity': 0.45 });
+  el('circle', { cx: x(m), cy, r: 6, fill: COLOUR[kind], stroke: '#f1eee7', 'stroke-width': 2 });
+  // Magnitude beside the dot, toll in the right-hand column.
+  const right = m < 7.2;
+  el('text', { x: x(m) + (right ? 11 : -11), y: cy + 4.5, 'font-size': 12.5, 'text-anchor': right ? 'start' : 'end', fill: '#4b4740', class: 'num halo' }, 'M' + m.toFixed(1));
+  el('text', { x: 888, y: cy + 4.5, 'font-size': 13.5, 'text-anchor': 'end', fill: '#1d1b18', class: 'num' }, shown);
+});
+
+// The scale, with the death toll each step stands for.
+const tolls = ['1', '10', '100', '1,000', '10,000', '100,000', '1 million', '10 million', '100 million'];
+el('line', { x1: x(0), x2: x(MAX), y1: B, y2: B, stroke: '#1d1b18', 'stroke-width': 1 });
+for (let m = 0; m <= MAX; m++) {
+  el('text', { x: x(m), y: B + 20, 'font-size': 12.5, 'text-anchor': 'middle', fill: '#1d1b18', class: 'num' }, 'M' + m);
+  el('text', { x: x(m), y: B + 36, 'font-size': 11, 'text-anchor': 'middle', fill: '#7a746a', class: 'num' }, tolls[m]);
+}
 </script>
 </body>
 </html>
