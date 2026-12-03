@@ -21,6 +21,7 @@
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
+import Analytics from '@vercel/analytics/astro';
 import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import portrait from '../assets/about-portrait.jpg';
@@ -53,6 +54,7 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 	<head>
 		<meta charset="utf-8" />
 		<Favicon />
+		<Analytics />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="About Josh Hellawell: software, design and numbers." />

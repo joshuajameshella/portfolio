@@ -16,6 +16,7 @@
 
 import { getCollection, render } from 'astro:content';
 import { getImage } from 'astro:assets';
+import Analytics from '@vercel/analytics/astro';
 import Favicon from '../../components/Favicon.astro';
 import Navbar from '../../components/Navbar.astro';
 
@@ -84,6 +85,7 @@ const hasImage = Boolean(image);
 	<head>
 		<meta charset="utf-8" />
 		<Favicon />
+		<Analytics />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={data.description} />

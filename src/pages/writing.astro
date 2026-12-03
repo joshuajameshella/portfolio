@@ -10,6 +10,7 @@
 // British English throughout. No em-dashes.
 
 import { getCollection } from 'astro:content';
+import Analytics from '@vercel/analytics/astro';
 import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import Bookshelf from '../components/Bookshelf.astro';
@@ -30,6 +31,7 @@ const monthYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numer
 	<head>
 		<meta charset="utf-8" />
 		<Favicon />
+		<Analytics />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="Writing by Josh Hellawell on software, design and numbers." />

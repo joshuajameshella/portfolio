@@ -9,6 +9,7 @@
 
 import { Image } from 'astro:assets';
 import GalaxyBackground from '../components/GalaxyBackground.astro';
+import Analytics from '@vercel/analytics/astro';
 import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import notFound from '../assets/404.png';
@@ -29,6 +30,7 @@ const stars = Array.from({ length: 60 }, () => ({
 	<head>
 		<meta charset="utf-8" />
 		<Favicon />
+		<Analytics />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="robots" content="noindex" />

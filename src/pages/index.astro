@@ -12,6 +12,7 @@
 
 import { getImage } from 'astro:assets';
 import Intro from '../components/Intro.astro';
+import Analytics from '@vercel/analytics/astro';
 import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import PaintingField from '../components/PaintingField.astro';
@@ -36,6 +37,7 @@ const tall = await sized(PAINTINGS_TALL, 1200, 760);
 	<head>
 		<meta charset="utf-8" />
 		<Favicon />
+		<Analytics />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta

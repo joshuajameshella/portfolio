@@ -11,6 +11,7 @@
 // British English throughout. No em-dashes.
 
 import { getCollection } from 'astro:content';
+import Analytics from '@vercel/analytics/astro';
 import Favicon from '../components/Favicon.astro';
 import Navbar from '../components/Navbar.astro';
 import SculptureCarousel from '../components/SculptureCarousel.astro';
@@ -32,6 +33,7 @@ const sculptureFor = (name: string | undefined, position: number) =>
 	<head>
 		<meta charset="utf-8" />
 		<Favicon />
+		<Analytics />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content="Projects by Josh Hellawell, each a statue still coming out of its block of marble." />
