@@ -7,6 +7,8 @@
 // A piece not yet written (placeholder: true) shows only "Coming soon".
 // British English throughout. No em-dashes.
 
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { getCollection, render } from 'astro:content';
 import Favicon from '../../components/Favicon.astro';
 import Navbar from '../../components/Navbar.astro';
@@ -23,14 +25,60 @@ export async function getStaticPaths() {
 const { article } = Astro.props;
 const { data } = article;
 
-// Render the Markdown body to a <Content /> component.
-const { Content } = await render(article);
+// Render the Markdown body to a <Content /> component. The chapter headings
+// (##) make the contents page of the PDF.
+const { Content, headings } = await render(article);
+const chapters = headings.filter((heading) => heading.depth === 2);
 
 const image = data.image?.src;
 const hasImage = Boolean(image);
 
 // Year and tags joined with bullet separators, matching the card meta line.
+// Only the "Coming soon" page shows them now.
 const meta = [data.year, ...data.tags].join(' • ');
+
+// The article as a PDF, made by `npm run writing:pdf` (scripts/writing-pdf.mjs)
+// and kept in public/writing. The download button shows only once it exists.
+// It downloads named after the title: "why-dont-terrorists-kill-more-people.pdf".
+const pdf = `/writing/${article.id}.pdf`;
+const hasPdf = !data.placeholder && existsSync(path.join(process.cwd(), 'public', pdf));
+const pdfName = `${data.title
+	.toLowerCase()
+	.replace(/[’']/g, '')
+	.replace(/[^a-z0-9]+/g, '-')
+	.replace(/^-|-$/g, '')}.pdf`;
+
+// The date under the title, as on a project's chapters: "December 2026".
+const monthYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// The printed page, and so the PDF: A4, with the page number and a copyright
+// line at the foot of every page but the title page. Written out here, not
+// in the styles below, because the line carries the article's year.
+const AUTHOR = 'Josh Hellawell';
+const copyright = `Copyright © ${data.publishDate?.getUTCFullYear() ?? data.year} ${AUTHOR}`;
+const pageRules = `
+	@page {
+		size: A4;
+		margin: 17mm 18mm 26mm;
+		@bottom-left {
+			content: counter(page);
+			font: 500 11pt 'Oswald', 'Arial Narrow', sans-serif;
+			color: #000;
+			vertical-align: top;
+			padding-top: 9mm;
+		}
+		@bottom-right {
+			content: '${copyright}';
+			font: 400 9.5pt 'Oswald', 'Arial Narrow', sans-serif;
+			color: #000;
+			vertical-align: top;
+			padding-top: 9mm;
+		}
+	}
+	@page :first {
+		@bottom-left { content: none; }
+		@bottom-right { content: none; }
+	}`;
 ---
 
 <html lang="en">
@@ -44,22 +92,25 @@ const meta = [data.year, ...data.tags].join(' • ');
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
 			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=IBM+Plex+Serif:ital,wght@0,400;1,400&family=Oswald:wght@400;500;700&display=swap"
 		/>
+		<style is:inline set:html={pageRules}></style>
 		<title>{data.placeholder ? 'Coming soon' : data.title} · joshuajameshell</title>
 	</head>
 	<body>
 		<Navbar />
 
-		<main id="main-content" class="post">
+		{/* In line with the navbar, and lined up with the left edge of the page
+		    below it, as on a project's page. */}
+		<div class="back-row" data-nav-follow>
 			<a class="back" href="/writing">
 				<svg
 					viewBox="0 0 24 24"
-					width="16"
-					height="16"
+					width="18"
+					height="18"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2"
+					stroke-width="1.8"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"
@@ -67,8 +118,35 @@ const meta = [data.year, ...data.tags].join(' • ');
 					<path d="M19 12H5" />
 					<path d="m11 18-6-6 6-6" />
 				</svg>
-				<span>All writing</span>
+				<span class="back-label">All writing</span>
 			</a>
+
+			{/* Mirrors the back pill, on the other side of the navbar. */}
+			{
+				hasPdf && (
+					<a class="back download" href={pdf} download={pdfName}>
+						<span class="back-label">Download PDF</span>
+						<svg
+							viewBox="0 0 24 24"
+							width="18"
+							height="18"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M12 4v11" />
+							<path d="m7 10 5 5 5-5" />
+							<path d="M5 20h14" />
+						</svg>
+					</a>
+				)
+			}
+		</div>
+
+		<main id="main-content" class="post">
 
 			{
 				data.placeholder ? (
@@ -79,27 +157,70 @@ const meta = [data.year, ...data.tags].join(' • ');
 					</section>
 				) : (
 					<>
+						{/* Only in print, and so in the PDF: a title page, a contents
+						    page, and the heading the opening pages go under. The page
+						    numbers are filled in by scripts/writing-pdf.mjs. */}
+						<div class="pdf-front" aria-hidden="true">
+							<section class="pdf-cover">
+								<p class="pdf-title">{data.title}</p>
+								{data.subtitle && <p class="pdf-sub">{data.subtitle}</p>}
+								<p class="pdf-by">-by-</p>
+								<p class="pdf-author">{AUTHOR}</p>
+								<p class="pdf-series">
+									<em>Writing</em> <span>No. {data.index}</span>
+								</p>
+								{data.publishDate && <p class="pdf-date">{monthYear.format(data.publishDate)}</p>}
+							</section>
+
+							<section class="pdf-contents">
+								<p class="pdf-heading">Contents</p>
+								<ol>
+									<li>
+										<span>Introduction</span>
+										<span data-toc-page="pdf-intro" />
+									</li>
+									{chapters.map((chapter) => (
+										<li>
+											<span>{chapter.text}</span>
+											<span data-toc-page={chapter.slug} />
+										</li>
+									))}
+								</ol>
+							</section>
+
+							<p class="pdf-heading pdf-intro">Introduction</p>
+							<p class="pdf-standfirst">{data.description}</p>
+						</div>
+
 						<header class="head">
-							<span class="num">{data.index}</span>
-							<p class="meta">{meta}</p>
+							{data.publishDate && (
+								<time class="date" datetime={data.publishDate.toISOString().slice(0, 10)}>
+									{monthYear.format(data.publishDate)}
+								</time>
+							)}
 							<h1 class="title">{data.title}</h1>
 							<p class="lede">{data.description}</p>
 						</header>
 
-						<div
-							class={hasImage ? 'hero' : 'hero placeholder'}
-							style={hasImage ? `background-image: url('${image}')` : undefined}
-							role={hasImage ? 'img' : undefined}
-							aria-label={hasImage ? data.imageAlt : undefined}
-						>
-							{!hasImage && (
-								<div class="shapes" aria-hidden="true">
-									<span class="shape sq" />
-									<span class="shape ring" />
-									<span class="shape dot" />
-								</div>
+						<figure class="hero-figure">
+							<div
+								class={hasImage ? 'hero' : 'hero placeholder'}
+								style={hasImage ? `background-image: url('${image}')` : undefined}
+								role={hasImage ? 'img' : undefined}
+								aria-label={hasImage ? data.imageAlt : undefined}
+							>
+								{!hasImage && (
+									<div class="shapes" aria-hidden="true">
+										<span class="shape sq" />
+										<span class="shape ring" />
+										<span class="shape dot" />
+									</div>
+								)}
+							</div>
+							{hasImage && data.imageCaption && (
+								<figcaption class="caption">{data.imageCaption}</figcaption>
 							)}
-						</div>
+						</figure>
 
 						<article class="body">
 							<Content />
@@ -116,6 +237,39 @@ const meta = [data.year, ...data.tags].join(' • ');
 	body {
 		background: #f1eee7;
 	}
+
+	/* No default margin, so the text lines up with the fixed back pill. */
+	body {
+		margin: 0;
+	}
+
+	/* Printed, and in the PDF, the page is plain white paper. */
+	@media print {
+		html,
+		body {
+			background: #fff;
+		}
+
+		/* The rest of the print styles are with the page's own, below. These
+		   two are here because they pick paragraphs out by what comes before
+		   them, in the Markdown's own elements. */
+
+		/* No indent on a paragraph that starts something. */
+		.post .body > p:first-child,
+		.post .body > :is(h2, h3, blockquote, ul, ol, table) + p,
+		.post .body > p:has(> img),
+		.post .body > p:has(> img) + p {
+			text-indent: 0;
+		}
+
+		/* The opening line of a chapter or section, in small capitals. */
+		.post .body > p:first-child::first-line,
+		.post .body > :is(h2, h3) + p::first-line,
+		.post .body > h2 + blockquote + p::first-line {
+			font-variant-caps: small-caps;
+			letter-spacing: 0.05em;
+		}
+	}
 </style>
 
 <style>
@@ -123,28 +277,74 @@ const meta = [data.year, ...data.tags].join(' • ');
 		/* Clear the fixed navbar (top: 24px) and keep the column readable. */
 		max-width: 760px;
 		margin: 0 auto;
-		padding: 140px 24px 96px;
+		padding: 156px 24px 96px;
 		color: #1f4e8c;
 		font-family:
 			'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 	}
 
-	/* Back link to the index. */
+	/* ---- Back to the writing ------------------------------------------------
+	   As on a project's page: a row fixed at the navbar's height, as wide as
+	   the column, so the pill lines up with its left edge. The row lets clicks
+	   through; only the pill takes them. */
+	.back-row {
+		position: fixed;
+		top: 30px; /* the navbar's --top */
+		left: 0;
+		right: 0;
+		z-index: 999;
+		box-sizing: border-box;
+		max-width: calc(760px + 24px * 2); /* the column and its padding */
+		margin: 0 auto;
+		padding: 0 24px;
+		display: flex;
+		justify-content: space-between;
+		pointer-events: none;
+	}
+
+	/* Made like the navbar's pill: white, the same height, corners and shadow,
+	   and the navbar's type. */
 	.back {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		margin-bottom: 32px;
-		font-size: 0.82rem;
+		gap: 10px;
+		box-sizing: border-box;
+		height: 51px;
+		padding: 0 20px 0 16px;
+		border-radius: 12px;
+		background: var(--glass-bg-solid);
+		box-shadow: var(--nav-shadow);
+		font-family: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		font-size: 1rem;
 		font-weight: 500;
-		letter-spacing: 0.02em;
+		letter-spacing: -0.005em;
+		color: var(--text);
 		text-decoration: none;
-		color: #615a51;
-		transition: color 0.18s ease;
+		pointer-events: auto;
 	}
 
-	.back:hover {
-		color: #1f4e8c;
+	.back svg {
+		flex: none;
+		transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.back:hover svg {
+		transform: translateX(-3px);
+	}
+
+	/* The download pill: the back pill turned round, its arrow on the right
+	   and nudging down. */
+	.download {
+		padding: 0 16px 0 20px;
+	}
+
+	.download:hover svg {
+		transform: translateY(2px);
+	}
+
+	.back:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 3px;
 	}
 
 	/* A piece still being written: the page says so, and nothing more. */
@@ -191,20 +391,13 @@ const meta = [data.year, ...data.tags].join(' • ');
 		margin-bottom: 36px;
 	}
 
-	/* Number pill, matching the card. */
-	.num {
-		padding: 4px 12px;
-		border: 1px solid #c3d2e6;
-		border-radius: 999px;
-		font-size: 0.78rem;
+	/* The date, set as a project's chapter dates are. */
+	.date {
+		font-size: 0.75rem;
 		font-weight: 500;
-		line-height: 1;
-	}
-
-	.meta {
-		margin: 0;
-		font-size: 0.82rem;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: #71685d;
 	}
 
 	.title {
@@ -218,24 +411,36 @@ const meta = [data.year, ...data.tags].join(' • ');
 		color: #14141a;
 	}
 
+	/* The subtitle, in italics, as wide as the title. */
 	.lede {
 		margin: 0;
-		max-width: 56ch;
 		font-size: 1.05rem;
+		font-style: italic;
 		line-height: 1.6;
 		color: #615a51;
 	}
 
-	/* Hero media: a wide banner echoing the card's media frame. */
+	/* Hero media: a wide banner, named in small type under it. */
+	.hero-figure {
+		margin: 0 0 44px;
+	}
+
 	.hero {
 		position: relative;
 		height: 360px;
-		margin-bottom: 44px;
 		border-radius: 18px;
 		background-size: cover;
 		background-position: center;
 		box-shadow: 0 18px 40px rgba(20, 36, 68, 0.1);
 		overflow: hidden;
+	}
+
+	/* Names the picture, as on a project's page. */
+	.caption {
+		margin-top: 12px;
+		font-size: 0.75rem;
+		line-height: 1.5;
+		color: #71685d;
 	}
 
 	/* Placeholder gradient and shapes, identical in spirit to the card. */
@@ -297,19 +502,25 @@ const meta = [data.year, ...data.tags].join(' • ');
 		color: #3c3c44;
 	}
 
+	/* A chapter heading: well clear of the text before it, under a rule, so
+	   each chapter reads as a new start. Sections within it are h3. */
 	.body :global(h2) {
-		margin: 40px 0 14px;
+		margin: 96px 0 20px;
+		padding-top: 28px;
+		border-top: 1px solid #14141a;
 		font-family:
 			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
 			'Times New Roman', serif;
-		font-size: 1.4rem;
+		font-size: 1.7rem;
 		font-weight: 600;
 		line-height: 1.25;
 		color: #14141a;
 	}
 
+	/* A clear gap above each section heading, so one section reads as ended
+	   before the next begins. */
 	.body :global(h3) {
-		margin: 32px 0 12px;
+		margin: 64px 0 14px;
 		font-family:
 			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
 			'Times New Roman', serif;
@@ -347,6 +558,43 @@ const meta = [data.year, ...data.tags].join(' • ');
 		color: #615a51;
 	}
 
+	/* Tables, such as the scorecard in #001: ruled rows, no boxes. */
+	.body :global(table) {
+		width: 100%;
+		margin: 0 0 24px;
+		border-collapse: collapse;
+		font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+		font-size: 0.95rem;
+		line-height: 1.55;
+		color: #3c3c44;
+	}
+
+	.body :global(th) {
+		padding: 0 14px 8px 0;
+		border-bottom: 1px solid #14141a;
+		font-family:
+			'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+			'Times New Roman', serif;
+		font-weight: 600;
+		text-align: left;
+		color: #14141a;
+	}
+
+	.body :global(td) {
+		padding: 12px 14px 12px 0;
+		border-bottom: 1px solid #d9d3c7;
+		vertical-align: top;
+	}
+
+	.body :global(th:last-child),
+	.body :global(td:last-child) {
+		padding-right: 0;
+	}
+
+	.body :global(td strong) {
+		color: #14141a;
+	}
+
 	.body :global(img) {
 		max-width: 100%;
 		height: auto;
@@ -355,6 +603,44 @@ const meta = [data.year, ...data.tags].join(' • ');
 
 	.body :global(> *:last-child) {
 		margin-bottom: 0;
+	}
+
+	/* A phone, as on a project's page: only the arrow, in a square pill, kept
+	   clear of the navbar (262px wide, centred). */
+	@media (max-width: 640px) {
+		/* The project page's phone gutter, which the back pill sits in. */
+		.post {
+			padding-left: 20px;
+			padding-right: 20px;
+		}
+
+		.back-row {
+			top: 21.5px; /* centred on the navbar, 51px tall at 16px from the top */
+			padding: 0;
+		}
+
+		.back {
+			justify-content: center;
+			width: 40px;
+			height: 40px;
+			margin-left: max(8px, min(20px, (100vw - 262px) / 2 - 48px));
+			padding: 0;
+			border-radius: 10px;
+		}
+
+		.download {
+			margin-left: 0;
+			margin-right: max(8px, min(20px, (100vw - 262px) / 2 - 48px));
+		}
+
+		.back-label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
 	}
 
 	@media (max-width: 768px) {
@@ -368,6 +654,273 @@ const meta = [data.year, ...data.tags].join(' • ');
 
 		.hero {
 			height: 240px;
+		}
+	}
+
+	/* ---- Print ---------------------------------------------------------------
+	   How the article prints, and so how its PDF looks. It is set as a research
+	   paper: a title page in type alone, a contents page, then the text in two
+	   columns of serif under condensed sans headings, each chapter on a new
+	   page, black on white, with the charts across both columns. The page
+	   size, margins and footer are in the page rules at the top of this file.
+	   On screen none of the front matter shows. */
+	.pdf-front {
+		display: none;
+	}
+
+	@media print {
+		:global(.navbar),
+		:global(.skip-link),
+		:global(astro-dev-toolbar),
+		:global(.le-pill),
+		:global(.le-toast),
+		.back-row,
+		.head,
+		.hero-figure {
+			display: none !important;
+		}
+
+		.post {
+			--sans: 'Oswald', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+			--serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+			max-width: none;
+			padding: 0 !important;
+			color: #000;
+			font-family: var(--serif);
+		}
+
+		.pdf-front {
+			display: block;
+		}
+
+		/* The title page: the title large in capitals between two rules, then
+		   the author, the series and the date, all centred. */
+		.pdf-cover {
+			break-after: page;
+			padding-top: 14mm;
+			text-align: center;
+		}
+
+		.pdf-cover p {
+			margin: 0;
+		}
+
+		.pdf-title {
+			padding: 12mm 0 13mm;
+			border-top: 0.6pt solid #000;
+			border-bottom: 1pt solid #000;
+			font-family: var(--sans);
+			font-size: 58pt;
+			font-weight: 500;
+			line-height: 1.14;
+			text-transform: uppercase;
+			text-wrap: balance;
+		}
+
+		.pdf-sub {
+			padding-top: 9mm;
+			font-size: 15pt;
+			letter-spacing: 0.03em;
+			text-transform: uppercase;
+		}
+
+		.pdf-by {
+			padding-top: 24mm;
+			font-size: 13pt;
+		}
+
+		.pdf-author {
+			padding-top: 9mm;
+			font-size: 17pt;
+			letter-spacing: 0.02em;
+			text-transform: uppercase;
+		}
+
+		.pdf-series {
+			padding-top: 18mm;
+			font-size: 13pt;
+		}
+
+		.pdf-series span {
+			font-variant-caps: small-caps;
+			letter-spacing: 0.04em;
+		}
+
+		.pdf-date {
+			padding-top: 16mm;
+			font-size: 11pt;
+			font-style: italic;
+		}
+
+		/* A heading in the paper's manner: heavy condensed sans at the head of
+		   a new page. Used for "Contents", "Introduction" and each chapter. */
+		.pdf-heading,
+		.body :global(h2) {
+			margin: 0 0 20mm;
+			padding: 0;
+			border: 0;
+			font-family: var(--sans);
+			font-size: 27pt;
+			font-weight: 700;
+			line-height: 1.15;
+			color: #000;
+		}
+
+		.pdf-contents {
+			break-after: page;
+			padding-top: 78mm;
+		}
+
+		.pdf-contents .pdf-heading {
+			margin-bottom: 8mm;
+			text-align: center;
+		}
+
+		.pdf-contents ol {
+			width: 78%;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			font-family: var(--sans);
+			font-size: 14pt;
+			font-weight: 400;
+		}
+
+		.pdf-contents li {
+			display: flex;
+			justify-content: space-between;
+			gap: 10mm;
+			margin-bottom: 7mm;
+		}
+
+		/* What a chapter is about, in italics under its heading: the article's
+		   summary under "Introduction", and each chapter's opening quote. */
+		.pdf-standfirst,
+		.body :global(h2 + blockquote) {
+			column-span: all;
+			margin: -11mm 0 16mm;
+			padding: 0;
+			border: 0;
+			max-width: 78%;
+			font-family: var(--serif);
+			font-size: 12.5pt;
+			font-style: italic;
+			line-height: 1.45;
+			color: #000;
+		}
+
+		.body :global(h2 + blockquote p) {
+			font-size: inherit;
+			line-height: inherit;
+			text-indent: 0;
+		}
+
+		/* The text: two columns, paragraphs marked by an indent and no gap. */
+		.body {
+			column-count: 2;
+			column-gap: 7mm;
+			orphans: 2;
+			widows: 2;
+		}
+
+		.body :global(p),
+		.body :global(ul),
+		.body :global(ol) {
+			margin: 0;
+			font-family: var(--serif);
+			font-size: 10.5pt;
+			line-height: 1.42;
+			color: #000;
+		}
+
+		.body :global(p) {
+			text-indent: 1.5em;
+			hyphens: auto;
+		}
+
+		.body :global(ul),
+		.body :global(ol) {
+			margin: 5pt 0;
+			padding-left: 1.2em;
+		}
+
+		.body :global(li) {
+			margin: 0 0 3pt;
+		}
+
+		.body :global(a) {
+			color: inherit;
+			text-decoration: none;
+		}
+
+		.body :global(strong),
+		.body :global(td strong) {
+			color: #000;
+		}
+
+		/* Each chapter starts a new page, its heading across both columns. */
+		.body :global(h2) {
+			column-span: all;
+			break-before: page;
+			break-after: avoid;
+		}
+
+		/* A section heading sits in its column. */
+		.body :global(h3) {
+			margin: 15pt 0 5pt;
+			font-family: var(--sans);
+			font-size: 13pt;
+			font-weight: 700;
+			line-height: 1.2;
+			color: #000;
+			break-after: avoid;
+		}
+
+		.body :global(h2 + h3),
+		.body :global(h2 + blockquote + h3) {
+			margin-top: 0;
+		}
+
+		/* Charts and tables run across both columns. */
+		.body :global(p:has(> img)),
+		.body :global(table) {
+			column-span: all;
+			break-inside: avoid;
+		}
+
+		.body :global(p:has(> img)) {
+			margin: 7mm 0;
+		}
+
+		.body :global(img) {
+			display: block;
+			width: 100%;
+			border-radius: 0;
+		}
+
+		.body :global(table) {
+			margin: 6mm 0;
+			font-family: var(--serif);
+			font-size: 9.5pt;
+			line-height: 1.4;
+			color: #000;
+		}
+
+		.body :global(th) {
+			border-bottom: 1pt solid #000;
+			font-family: var(--sans);
+			font-size: 10pt;
+			font-weight: 700;
+			color: #000;
+		}
+
+		.body :global(td) {
+			padding: 7pt 12pt 7pt 0;
+			border-bottom: 0.5pt solid #999;
+		}
+
+		.body :global(tr) {
+			break-inside: avoid;
 		}
 	}
 </style>

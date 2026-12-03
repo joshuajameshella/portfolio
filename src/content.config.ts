@@ -84,10 +84,29 @@ const writing = defineCollection({
 			year: z.string(), // example "2025"
 			tags: z.array(z.string()), // example ["Design", "Interfaces"]
 			title: z.string(),
+			// A line to go with the title: under it on the writing page, on the
+			// article's book cover, and on the title page of its PDF.
+			subtitle: z.string().optional(),
 			description: z.string(), // short summary shown on the card
 			image: image().optional(), // cover art; falls back to the placeholder
 			imageAlt: z.string().default(''),
-			publishDate: z.coerce.date().optional(), // used for ordering
+			// A line in small type under the article's cover art, naming it.
+			imageCaption: z.string().optional(),
+			// The article's book on the writing page: a printed dust jacket in
+			// these colours, with this device, type and layout, lettered with
+			// the article's title and subtitle. Left out, the book is given a binding at
+			// random (see src/components/Bookshelf.astro).
+			cover: z
+				.object({
+					palette: z
+						.enum(['cream', 'teal', 'mustard', 'rust', 'navy', 'sage', 'ivory', 'charcoal'])
+						.default('cream'),
+					motif: z.enum(['sun', 'rings', 'stripes', 'diamond', 'stars', 'scale', 'bomb']).default('rings'),
+					type: z.enum(['condensed', 'bodoni', 'caslon']).default('condensed'),
+					layout: z.enum(['top', 'boxed', 'band']).default('top'),
+				})
+				.optional(),
+			publishDate: z.coerce.date().optional(), // used for ordering, and shown as "December 2026"
 			draft: z.boolean().default(false), // hidden from the index when true
 			// Marks a page whose words are stand-ins, yet to be written: the page
 			// says so to visitors. Remove it once the real text is in.

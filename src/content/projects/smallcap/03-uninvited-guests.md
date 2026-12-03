@@ -72,26 +72,35 @@ This option is my favourite. Blocking a bot farm from accessing your website isn
 
 ### Peace and Quiet
 
-In the two hours before the last changes went in, about 550 requests an hour were arriving from browsers (and that’s low. The real peaks normally come at 4am), four in five of them the farm’s. In the first half hour after: 38 an hour. On the pages that hold the figures, 380 an hour became 8.
+So, did it work?
+
+![Bar chart of requests from the scraping farm that reached the website in each hour, from 26 November to 08:40 on 2 December 2026. A few dozen an hour until the farm arrives at 16:00 on 27 November, then 3,000 to 5,000 an hour for 24 hours. A second burst of about 5,000 an hour on 30 November, between the first browser check at 12:56 and the website release at 20:37, with 5,144 in the busiest hour. About 410 an hour on 1 December until the checks went in at 15:55, and about 24 an hour since.](../../../assets/projects/smallcap/farm-traffic-week.png)
+
+On 1 December, before the last changes went in, the farm was still getting through about 410 times an hour. Since then, it has managed about 24.
+
+From a peak of 5,144 in a single hour, I’ll take that!
+
+Zoom in on the afternoon itself, and you can see the exact moment the check was switched on:
 
 ![Line chart of requests reaching the website on 1 December 2026 between 13:00 and 17:20, as an hourly rate. Requests under a browser’s name, four in five of them the farm, run at about 550 an hour until the browser check is switched on at 15:55, then fall to 36 an hour. Requests from named crawlers carry on at about 130 an hour. On the pages that hold the figures, 379 an hour becomes 6.](../../../assets/projects/smallcap/farm-check-goes-in.png)
 
-Requests an hour reaching the website from browsers:
-
-- **All pages:** 548 before, 38 after.
-- **The pages that hold the figures:** 379 before, 8 after.
-
-*From the website’s own request log, 1 December 2026. Before: 14:00 to 15:55. After: 16:05 to 16:35.*
+In the two hours before, about 550 requests an hour were arriving from browsers, four in five of them the farm’s. In the first half hour after: 38. On the pages that hold the figures, 380 an hour became 8.
 
 Real readers see a few seconds of “checking your browser” the first time they open one of those pages. Google, Bing and the AI search engines never noticed. And being the frugal Yorkshireman that I am, it didn’t cost a penny!
 
-Of course, that’s 30 minutes of data, not 30 days, so I’m not celebrating just yet. Will the farm be back?
+Has the farm given up and gone home? Sadly not…
 
-Almost certainly.
+It’s still knocking, and almost never from the same address twice. In one half hour, 1,270 requests were stopped at the browser check, from more than 25 countries.
 
 ![Bar chart of the 1,270 requests stopped at the browser check between 16:20 and 16:50 on 1 December 2026, by country of address. The United Kingdom 270, the United States 182, Brazil 108, the Netherlands 91, Bangladesh 50, Iraq 43, Argentina 40, Pakistan 37, Turkey 27, India 24, and about 400 from everywhere else. 98 requests in 100 came from a different address, across more than 25 countries.](../../../assets/projects/smallcap/farm-addresses-by-country.png)
 
+The difference is that the door now stays shut. Of everything that arrived in that half hour, 92% was turned away. Just 110 requests got through, and only 9 of those were the farm’s (on pages with no figures to take).
+
 ![Chart of everything that arrived at smallcap.finance between 16:20 and 16:50 on 1 December 2026. Of about 1,380 requests, 1,270 (92%) were stopped at the browser check and 110 were let through: Smallcap’s own status check 32, ExaSearchBot 23, Amzn-SearchBot 13, DotBot 12, KeenableBot 10, the farm 9 (on pages with no figures), Meta link previews 7, MJ12bot 2 and a probe looking for WordPress 2.](../../../assets/projects/smallcap/farm-at-the-door.png)
+
+Of course, that’s 17 hours of data, not 17 days, so I’m not celebrating just yet. Will the farm find another way in?
+
+Almost certainly.
 
 And I’m actually excited to see if and how they manage to get past these defences. This side project in finance has turned into a side project on security, and I’m having a lot of fun. It’s like a digital game of chess.
 

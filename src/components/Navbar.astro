@@ -13,6 +13,11 @@
 // theming, and vanilla TypeScript for the menu (open and close, Escape and
 // click-outside to dismiss, focus return). The layout and links work without
 // the script running; only the menu toggle needs it.
+//
+// The bar gets out of the way of reading: scrolling down the page slides it
+// up out of sight, and any scroll back up (or reaching the top) brings it
+// straight back. A page's own pills that sit in line with the bar (such as
+// "All projects" or "Download PDF") go with it: give them data-nav-follow.
 // British English throughout. No em-dashes.
 
 import { Image } from 'astro:assets';
@@ -271,6 +276,11 @@ function isActive(href: string): boolean {
 		left: 50%;
 		z-index: 1000;
 		transform: translateX(-50%);
+		/* Slides up out of sight while the reader scrolls down (see the
+		   script). `translate` moves it on top of the centring transform. */
+		transition:
+			translate 0.35s var(--ease-out),
+			opacity 0.25s ease;
 		/* Wide enough for the menu, so it can be centred under the pill. */
 		width: max(var(--pill-w), var(--drop-w));
 		height: var(--pill-h);
@@ -551,8 +561,30 @@ function isActive(href: string): boolean {
 		}
 	}
 
+	/* ---- Out of the way while reading ------------------------------------------------
+	   Set on <html> by the script while the reader scrolls down: the bar, and
+	   the page's pills that sit in line with it, rise out of sight. They are
+	   moved by their own height plus the gap above them and their shadow. */
+	:global(html[data-nav-hidden]) .navbar,
+	:global(html[data-nav-hidden] [data-nav-follow]) {
+		translate: 0 calc(-100% - 80px);
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	:global([data-nav-follow]) {
+		transition:
+			translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 0.25s ease;
+	}
+
 	/* ---- Reduced motion: states change instantly ----------------------------------- */
 	@media (prefers-reduced-motion: reduce) {
+		.navbar,
+		:global([data-nav-follow]) {
+			transition: none;
+		}
+
 		.goo-drop,
 		.navbar[data-open] .goo-drop,
 		.drop,
@@ -639,6 +671,59 @@ function isActive(href: string): boolean {
 		// open, start from a closed state.
 		window.addEventListener('pageshow', (event) => {
 			if (event.persisted && isOpen()) close();
+		});
+
+		// Hide on the way down, show on the way up. data-nav-hidden on <html>
+		// moves the bar and every [data-nav-follow] pill out of sight (see the
+		// styles). It stays in view near the top of the page, while its menu is
+		// open, and while the keyboard is on it or on one of the pills.
+		const root = document.documentElement;
+		const NEAR_TOP = 120; // px scrolled before it may hide
+		const NUDGE = 8; // px a scroll must travel either way to count
+		let anchor = Math.max(0, scrollY); // where the current run of scrolling began
+		let hidden = false;
+		const keyboardOn = () => {
+			const active = document.activeElement;
+			return !!active && (header.contains(active) || !!active.closest('[data-nav-follow]'));
+		};
+		const setHidden = (hide: boolean) => {
+			if (hide === hidden) return;
+			hidden = hide;
+			root.toggleAttribute('data-nav-hidden', hide);
+		};
+		let queued = false;
+		const update = () => {
+			queued = false;
+			const y = Math.max(0, scrollY); // ignore the bounce past the top
+			if (y < NEAR_TOP || isOpen() || keyboardOn()) {
+				setHidden(false);
+				anchor = y;
+				return;
+			}
+			if (y > anchor + NUDGE) {
+				setHidden(true);
+				anchor = y;
+			} else if (y < anchor - NUDGE) {
+				setHidden(false);
+				anchor = y;
+			} else if (hidden ? y > anchor : y < anchor) {
+				// Still going the same way: carry the starting point along, so a
+				// turn is measured from where it happened.
+				anchor = y;
+			}
+		};
+		addEventListener(
+			'scroll',
+			() => {
+				if (queued) return;
+				queued = true;
+				requestAnimationFrame(update);
+			},
+			{ passive: true }
+		);
+		// Tabbing onto the bar or a pill while it is away brings it back.
+		document.addEventListener('focusin', () => {
+			if (keyboardOn()) setHidden(false);
 		});
 	}
 

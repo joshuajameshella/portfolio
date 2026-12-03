@@ -12,7 +12,7 @@
     --terror: #C24A1F; --other: #6F8497;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: var(--paper); }
+  html, body { background: transparent; }
   body { width: 1000px; padding: 48px 56px 40px; color: var(--ink); font-family: "Iowan Old Style", "Palatino", Georgia, serif; }
   h1 { text-wrap: balance; font-size: 31px; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; max-width: 760px; }
   .dek { font-family: Charter, Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--ink-2); margin-top: 10px; max-width: 760px; }
@@ -21,7 +21,7 @@
   .rule { height: 1px; background: var(--ink); margin-top: 22px; }
   svg { display: block; margin-top: 6px; overflow: visible; }
   svg text { font-family: Charter, Georgia, serif; }
-  svg .halo { paint-order: stroke; stroke: #f1eee7; stroke-width: 5px; stroke-linejoin: round; }
+  svg .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
   svg .num { font-family: "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
   .notes { font-family: Charter, Georgia, serif; font-size: 12px; line-height: 1.6; color: var(--ink-3); margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
 </style>
@@ -42,6 +42,14 @@
   </p>
 
 <script>
+// The chart has no background of its own: it sits on whatever is behind it.
+// The haloes round the lettering and the rings round the dots are the colour
+// of that paper: the site's cream, or ?paper=ffffff for the white of the PDF.
+const PAPER = '#' + (new URLSearchParams(location.search).get('paper') || 'f1eee7');
+document.documentElement.style.setProperty('--paper', PAPER);
+// For the PDF the chart runs the full width of the text, so it has next to
+// no margins of its own: only room for lettering that overhangs its edges.
+if (location.search.includes('paper=')) Object.assign(document.body.style, { width: '908px', padding: '6px 10px 10px' });
 const rows = [
   ['Second World War', 'all deaths, 1939 to 1945', 75000000, 'other', 'about 75 million'],
   ['COVID-19, the world', 'confirmed deaths, 2020 to 2026', 7118264, 'other', '7.1 million'],
@@ -86,12 +94,12 @@ rows.forEach(([name, sub, deaths, kind, shown], i) => {
   const cy = TOP + i * ROW + ROW / 2;
   const m = Math.log10(deaths);
   // A hairline between rows.
-  el('line', { x1: 0, x2: 888, y1: TOP + (i + 1) * ROW, y2: TOP + (i + 1) * ROW, stroke: '#e4dfd4', 'stroke-width': 1 });
+  el('line', { x1: 0, x2: 888, y1: TOP + (i + 1) * ROW, y2: TOP + (i + 1) * ROW, stroke: 'rgba(120, 90, 0, 0.1)', 'stroke-width': 1 });
   el('text', { x: 0, y: cy - 2, 'font-size': 15, fill: '#1d1b18' }, name);
   el('text', { x: 0, y: cy + 15, 'font-size': 12.5, fill: '#7a746a', 'font-style': 'italic' }, sub);
   // Stem from M0, then the dot.
   el('line', { x1: x(0), x2: x(m), y1: cy, y2: cy, stroke: COLOUR[kind], 'stroke-width': 1.5, 'stroke-opacity': 0.45 });
-  el('circle', { cx: x(m), cy, r: 6, fill: COLOUR[kind], stroke: '#f1eee7', 'stroke-width': 2 });
+  el('circle', { cx: x(m), cy, r: 6, fill: COLOUR[kind], stroke: PAPER, 'stroke-width': 2 });
   // Magnitude beside the dot, toll in the right-hand column.
   const right = m < 7.2;
   el('text', { x: x(m) + (right ? 11 : -11), y: cy + 4.5, 'font-size': 12.5, 'text-anchor': right ? 'start' : 'end', fill: '#4b4740', class: 'num halo' }, 'M' + m.toFixed(1));

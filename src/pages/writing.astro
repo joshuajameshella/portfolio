@@ -1,8 +1,8 @@
 ---
 // src/pages/writing.astro
 //
-// Writing index: a single screen with every article standing in a row of old
-// books; the book in the middle opens its article. Writing and books go
+// Writing index: a single screen with every article standing as an old
+// book, one book for each and no others; the book in the middle opens its article. Writing and books go
 // together; the projects, which are longer pieces
 // of work, are statues still being carved (projects.astro). Mirrors the
 // standalone document structure of the other pages (cream background plus
@@ -16,9 +16,14 @@ import Bookshelf from '../components/Bookshelf.astro';
 
 // Published articles, ordered by their index field ("01", "02", ...) so the
 // shelf reads in the same deliberate order regardless of file system order.
-const articles = (await getCollection('writing', ({ data }) => !data.draft)).sort(
+// A piece that is not written yet (placeholder: true) has no book: it joins
+// the shelf once its words are in.
+const articles = (await getCollection('writing', ({ data }) => !data.draft && !data.placeholder)).sort(
 	(a, b) => a.data.index.localeCompare(b.data.index)
 );
+
+// The date under a book, as on the article itself: "December 2026".
+const monthYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
 
 <html lang="en">
@@ -45,14 +50,22 @@ const articles = (await getCollection('writing', ({ data }) => !data.draft)).sor
 
 		<main id="main-content" class="writing">
 			<h1 class="visually-hidden">Writing</h1>
+			{/* The fillers are scenery: invented books either side, to show the
+			    article's book on a shelf. */}
 			<Bookshelf
 				label="Writing"
+				fillers={4}
 				books={articles.map((article) => ({
 					year: article.data.year,
 					tags: article.data.tags,
 					title: article.data.title,
 					href: `/writing/${article.id}`,
 					placeholder: article.data.placeholder,
+					cover: article.data.cover,
+					subtitle: article.data.subtitle,
+					date: [`No. ${article.data.index}`, article.data.publishDate && monthYear.format(article.data.publishDate)]
+						.filter(Boolean)
+						.join(' · '),
 				}))}
 			/>
 		</main>
