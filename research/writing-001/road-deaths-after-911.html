@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>US road deaths after 9/11</title>
+<!-- Counted from the Fatality Analysis Reporting System (NHTSA), the ACCIDENT
+     file of each year's national download (static.nhtsa.gov/nhtsa/downloads/
+     FARS/<year>/National/), summing FATALS by MONTH. The baseline is the
+     average for the same calendar month over 1996 to 2000, the method used by
+     Gigerenzer (2004, 2006). October 2000 to September 2001 comes to 464
+     below the baseline; October 2001 to September 2002 to 1,727 above it
+     (43,575 against 41,848), with 11 of the 12 months above. Editorial style
+     to match terror-deaths-per-year.html. -->
+<style>
+  :root {
+    --paper: #f1eee7; --ink: #1d1b18; --ink-2: #4b4740; --ink-3: #7a746a; --hair: #d9d3c7;
+    --terror: #C24A1F; --other: #6F8497;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { width: 1000px; padding: 48px 56px 40px; color: var(--ink); font-family: "Iowan Old Style", "Palatino", Georgia, serif; }
+  h1 { text-wrap: balance; font-size: 31px; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; max-width: 760px; }
+  .dek { font-family: Charter, Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--ink-2); margin-top: 10px; max-width: 760px; }
+  .rule { height: 1px; background: var(--ink); margin-top: 22px; }
+  svg { display: block; margin-top: 10px; overflow: visible; }
+  svg text { font-family: Charter, Georgia, serif; }
+  svg .num { font-family: "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  svg .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  .notes { font-family: Charter, Georgia, serif; font-size: 12px; line-height: 1.6; color: var(--ink-3); margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
+</style>
+</head>
+<body>
+  <h1>The year after 9/11, America’s roads got deadlier</h1>
+  <p class="dek">Deaths on roads in the United States each month, against the average for the same month in the five years from 1996 to 2000.</p>
+  <div class="rule"></div>
+
+  <svg id="chart" width="888" height="470"></svg>
+
+  <p class="notes">
+    Counted from the Fatality Analysis Reporting System (National Highway Traffic Safety Administration), which records every fatal crash on a public road in the United States. The comparison with a five-year average follows Gerd Gigerenzer’s studies of 2004 and 2006. The gap is not in dispute; how much of it was caused by people driving instead of flying is.
+  </p>
+
+<script>
+// The chart has no background of its own: it sits on whatever is behind it.
+// The haloes round the lettering and the rings round the dots are the colour
+// of that paper: the site's cream, or ?paper=ffffff for the white of the PDF.
+const PAPER = '#' + (new URLSearchParams(location.search).get('paper') || 'f1eee7');
+document.documentElement.style.setProperty('--paper', PAPER);
+// For the PDF the chart runs the full width of the text, so it has next to
+// no margins of its own: only room for lettering that overhangs its edges.
+if (location.search.includes('paper=')) Object.assign(document.body.style, { width: '908px', padding: '6px 10px 10px' });
+const svg = document.getElementById('chart');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+
+const fars = {
+  1996: [2989, 2845, 3257, 3284, 3447, 3826, 3618, 3941, 3623, 3815, 3761, 3659],
+  1997: [3183, 2790, 3083, 3165, 3786, 3640, 3891, 4019, 3470, 3753, 3588, 3645],
+  1998: [3052, 2807, 3043, 3082, 3475, 3595, 3895, 4040, 3565, 3697, 3548, 3702],
+  1999: [2877, 2698, 3147, 3108, 3666, 3543, 3864, 4004, 3679, 3869, 3599, 3663],
+  2000: [3199, 2802, 3199, 3364, 3562, 3650, 3996, 3860, 3748, 3746, 3341, 3478],
+  2001: [2967, 2764, 3145, 3281, 3655, 3603, 3880, 3895, 3629, 3886, 3738, 3753],
+  2002: [3324, 2930, 3469, 3231, 3672, 3845, 4017, 3956, 3754, 3711, 3508, 3588],
+};
+const base = Array.from({ length: 12 }, (_, m) => [1996, 1997, 1998, 1999, 2000].reduce((s, y) => s + fars[y][m], 0) / 5);
+// 24 months: October 2000 to September 2002. Index 0 is October 2000.
+const pts = [];
+for (let i = 0; i < 24; i++) { const y = 2000 + Math.floor((i + 9) / 12), m = (i + 9) % 12; pts.push({ i, y, m, v: fars[y][m], b: base[m] }); }
+
+const L = 0, R = 888 - 52, T = 30, B = 420, MIN = 2000, MAX = 4250;
+const x = i => L + 14 + i / 23 * (R - L - 28);
+const y = v => B - (v - MIN) / (MAX - MIN) * (B - T);
+
+for (let v = MIN; v <= 4000; v += 500) {
+  el('line', { x1: L, x2: R + 52, y1: y(v), y2: y(v), stroke: v === MIN ? '#1d1b18' : '#d9d3c7', 'stroke-width': 1, 'stroke-dasharray': v === MIN ? '' : '1 3' });
+  el('text', { x: R + 52, y: y(v) - 6, 'text-anchor': 'end', 'font-size': 12.5, fill: '#4b4740', class: 'num' }, v.toLocaleString('en-GB'));
+}
+const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+pts.forEach(p => {
+  if (p.m % 3 !== 0) return;
+  el('line', { x1: x(p.i), x2: x(p.i), y1: B, y2: B + 5, stroke: '#1d1b18', 'stroke-width': 1 });
+  el('text', { x: x(p.i), y: B + 22, 'text-anchor': 'middle', 'font-size': 12.5, fill: '#1d1b18', class: 'num' }, names[p.m] + (p.m === 0 || p.i === 0 ? ' ' + p.y : ''));
+});
+
+// The gap after the attacks, shaded: from October 2001 (index 12) on.
+const after = pts.filter(p => p.i >= 12);
+el('path', { d: 'M' + after.map(p => `${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' L') + ' L' + after.slice().reverse().map(p => `${x(p.i).toFixed(1)} ${y(p.b).toFixed(1)}`).join(' L') + ' Z', fill: '#C24A1F', 'fill-opacity': 0.18 });
+
+// The five-year average, then the months themselves.
+el('path', { d: 'M' + pts.map(p => `${x(p.i).toFixed(1)} ${y(p.b).toFixed(1)}`).join(' L'), fill: 'none', stroke: '#6F8497', 'stroke-width': 1.75, 'stroke-dasharray': '5 4' });
+el('path', { d: 'M' + pts.map(p => `${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' L'), fill: 'none', stroke: '#C24A1F', 'stroke-width': 2.25, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+
+// 11 September 2001 falls between index 11 (September) and 12 (October).
+const sx = x(11) + (x(12) - x(11)) * 0.35;
+el('line', { x1: sx, x2: sx, y1: T - 6, y2: B, stroke: '#1d1b18', 'stroke-width': 1.25, 'stroke-dasharray': '4 4' });
+el('text', { x: sx - 8, y: T + 6, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 700, fill: '#1d1b18', class: 'halo' }, '11 September 2001');
+
+const note = (lx, ly, lines, anchor = 'start') => lines.forEach((t, i) =>
+  el('text', { x: lx, y: ly + i * 17, 'text-anchor': anchor, 'font-size': 14, 'font-style': i ? 'italic' : 'normal', 'font-weight': i ? 400 : 700, fill: i ? '#4b4740' : '#1d1b18', class: 'halo' }, t));
+note(x(5.5), B - 52, ['The year before', '464 fewer deaths than average'], 'middle');
+note(x(17.5), B - 52, ['The year after', '1,727 more deaths than average'], 'middle');
+
+// A small key, top right.
+el('line', { x1: x(15.2), x2: x(15.2) + 26, y1: T + 2, y2: T + 2, stroke: '#C24A1F', 'stroke-width': 2.25 });
+el('text', { x: x(15.2) + 33, y: T + 6.5, 'font-size': 13.5, fill: '#1d1b18', class: 'halo' }, 'Deaths that month');
+el('line', { x1: x(15.2), x2: x(15.2) + 26, y1: T + 22, y2: T + 22, stroke: '#6F8497', 'stroke-width': 1.75, 'stroke-dasharray': '5 4' });
+el('text', { x: x(15.2) + 33, y: T + 26.5, 'font-size': 13.5, fill: '#1d1b18', class: 'halo' }, 'Average for that month, 1996 to 2000');
+
+</script>
+</body>
+</html>

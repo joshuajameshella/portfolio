@@ -66,6 +66,12 @@ Run from the repository root.
 └── astro.config.mjs
 ```
 
+## Editing text in the browser
+
+On the dev server, any page built from Markdown (articles and project chapters) has an "Edit text" button in the bottom-left corner. Turn it on, click a paragraph, heading, list item or quote, and type. Clicking away saves the change straight into the Markdown file. Enter starts a new paragraph (or list item) at the cursor, Backspace at the start of a new one joins it back, and Escape undoes everything since you clicked in. Italics, bold and links are kept, and straight quotes become curly ones. Images, the frontmatter and anything with nested blocks are edited in the file as usual.
+
+It lives in `integrations/live-edit.mjs` and only runs under `astro dev`: none of it is in the built site.
+
 ## Adding content
 
 Drop a Markdown file into `src/content/projects/` or `src/content/writing/`. The filename becomes the slug, so `tidal.md` is served at `/projects/tidal`. Both collections share the same frontmatter shape:

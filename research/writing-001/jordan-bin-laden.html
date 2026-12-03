@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jordanian confidence in bin Laden</title>
+<!-- Pew Global Attitudes, Muslims in Jordan with confidence in Osama bin Laden. Figures as quoted in Pew reports of 2 December 2010 and 30 April 2012: 2003 56, 2005 61, 2006 24, 2009 28, 2010 14, 2011 13. No figure found for 2004, 2007 or 2008, so only the six polls are marked. Surveys were run in spring, so each is plotted a little after the start of its year; the Amman bombings were on 9 November 2005. -->
+<style>
+  :root {
+    --paper: #f1eee7; --ink: #1d1b18; --ink-2: #4b4740; --ink-3: #7a746a; --hair: #d9d3c7;
+    --terror: #C24A1F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { width: 1000px; padding: 48px 56px 40px; color: var(--ink); font-family: "Iowan Old Style", "Palatino", Georgia, serif; }
+  h1 { text-wrap: balance; font-size: 31px; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; max-width: 760px; }
+  .dek { font-family: Charter, Georgia, serif; font-size: 17px; line-height: 1.5; color: var(--ink-2); margin-top: 10px; max-width: 760px; }
+  .rule { height: 1px; background: var(--ink); margin-top: 22px; }
+  svg { display: block; margin-top: 10px; overflow: visible; }
+  svg text { font-family: Charter, Georgia, serif; }
+  svg .num { font-family: "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  svg .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  .notes { font-family: Charter, Georgia, serif; font-size: 12px; line-height: 1.6; color: var(--ink-3); margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
+</style>
+</head>
+<body>
+  <h1>After the bombs went off at home, the audience walked out</h1>
+  <p class="dek">Share of Muslims in Jordan who said they had confidence in Osama bin Laden to do the right thing in world affairs.</p>
+  <div class="rule"></div>
+
+  <svg id="chart" width="888" height="400"></svg>
+
+  <p class="notes">
+    Pew Research Center, Global Attitudes surveys, as reported by Pew in 2010 and 2012. Each dot is one survey, run in the spring of that year; the line joins them, and there is no figure here for 2004, 2007 or 2008. One Pew report gives the 2005 figure as 60%.
+  </p>
+
+<script>
+// The chart has no background of its own: it sits on whatever is behind it.
+// The haloes round the lettering and the rings round the dots are the colour
+// of that paper: the site's cream, or ?paper=ffffff for the white of the PDF.
+const PAPER = '#' + (new URLSearchParams(location.search).get('paper') || 'f1eee7');
+document.documentElement.style.setProperty('--paper', PAPER);
+// For the PDF the chart runs the full width of the text, so it has next to
+// no margins of its own: only room for lettering that overhangs its edges.
+if (location.search.includes('paper=')) Object.assign(document.body.style, { width: '908px', padding: '6px 10px 10px' });
+const svg = document.getElementById('chart');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+const note = (lx, ly, lines, anchor = 'start', halo = true) => lines.forEach((t, i) =>
+  el('text', { x: lx, y: ly + i * 17, 'text-anchor': anchor, 'font-size': 14, 'font-style': i ? 'italic' : 'normal', 'font-weight': i ? 400 : 700, fill: i ? '#4b4740' : '#1d1b18', class: halo ? 'halo' : '' }, t));
+const leader = (x1, y1, x2, y2) => el('path', { d: `M${x1} ${y1} L${x2} ${y2}`, stroke: '#1d1b18', 'stroke-width': 0.8, fill: 'none' });
+const polls = [[2003,56],[2005,61],[2006,24],[2009,28],[2010,14],[2011,13]];
+const L = 0, R = 888 - 52, T = 30, B = 350, FIRST = 2003, LAST = 2011.6, MAX = 70;
+const x = yr => L + (yr - FIRST) / (LAST - FIRST) * (R - L);
+const y = v => B - v / MAX * (B - T);
+const px = yr => x(yr + 0.35);
+
+for (let v = 0; v <= MAX; v += 10) {
+  el('line', { x1: L, x2: R + 52, y1: y(v), y2: y(v), stroke: v ? '#d9d3c7' : '#1d1b18', 'stroke-width': 1, 'stroke-dasharray': v ? '1 3' : '' });
+  if (v && v % 20 === 0) el('text', { x: R + 52, y: y(v) - 6, 'text-anchor': 'end', 'font-size': 12.5, fill: '#4b4740', class: 'num' }, v + '%');
+}
+for (let yr = 2003; yr <= 2011; yr++) {
+  el('line', { x1: x(yr), x2: x(yr), y1: B, y2: B + 5, stroke: '#1d1b18', 'stroke-width': 1 });
+  el('text', { x: x(yr), y: B + 22, 'text-anchor': yr === 2003 ? 'start' : 'middle', 'font-size': 12.5, fill: '#1d1b18', class: 'num' }, yr);
+}
+
+// The Amman hotel bombings, 9 November 2005.
+const ax = x(2005.86);
+el('line', { x1: ax, x2: ax, y1: T - 10, y2: B, stroke: '#1d1b18', 'stroke-width': 1, 'stroke-dasharray': '4 3' });
+note(ax + 10, T + 2, ['November 2005', 'Suicide bombers hit three', 'hotels in Amman'], 'start');
+
+const pts = polls.map(([yr, v]) => `${px(yr).toFixed(1)} ${y(v).toFixed(1)}`);
+el('path', { d: 'M' + pts.join(' L'), fill: 'none', stroke: '#C24A1F', 'stroke-width': 2.25, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+for (const [yr, v] of polls) el('circle', { cx: px(yr), cy: y(v), r: 4.5, fill: '#C24A1F', stroke: PAPER, 'stroke-width': 2 });
+
+const lab = (yr, v, dx, dy, anchor) => el('text', { x: px(yr) + dx, y: y(v) + dy, 'text-anchor': anchor, 'font-size': 14, 'font-weight': 700, fill: '#1d1b18', class: 'num halo' }, v + '%');
+lab(2003, 56, 0, -13, 'middle');
+lab(2005, 61, -10, -10, 'end');
+lab(2006, 24, 0, 24, 'middle');
+lab(2009, 28, 0, -13, 'middle');
+lab(2010, 14, 0, 24, 'middle');
+lab(2011, 13, 0, -13, 'middle');
+</script>
+</body>
+</html>

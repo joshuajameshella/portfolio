@@ -4,22 +4,28 @@
 // with their spines out: full leather with raised bands and rubbed gilt, half
 // leather with marbled sides, publishers' cloth, cloth with a paper label,
 // printed dust jackets gone soft at the edges, and the odd vellum binding.
-// Every book is different: the bindings are generated from a fixed seed, so
-// the row is the same on every visit. Each is lettered as a book of its age
-// would be, with an invented title and author in the manner of that age:
-// calf and vellum for the eighteenth century, cloth for the Victorians,
-// jackets for the twentieth.
-// The articles are dealt out along the row in turn, and the caption under
-// the row names the piece.
+// There is one book for each article and no others, and the caption under
+// the row names the piece. An article that chooses its own cover (the
+// `cover` field of its frontmatter) is a printed jacket in the colours,
+// device, type and layout it names, lettered with its own title and
+// subtitle, and cut clean at the edges like a new book. One that chooses none is given a binding from a fixed seed, the
+// same on every visit, lettered as a book of its age would be, with an
+// invented title and author in the manner of that age: calf and vellum for
+// the eighteenth century, cloth for the Victorians, jackets for the
+// twentieth. With `fillers`, that many more invented books stand either
+// side of the articles as scenery: they can be seen and lifted, but they
+// are not links and the row never stops on one. A row too short to cross
+// the screen is not a loop: it stands in the middle with open shelf either
+// side. With one article there are no arrows and nothing to scroll to.
 //
 // The behaviour follows the "Shelf Hero" filmography reference: the book in
 // the middle is drawn out, turned in 3D to show its cover, leant a few
 // degrees, lifted and brought towards the reader, and it leans towards the
 // pointer. The row moves on a spring: click a spine or the arrows, scroll,
 // drag or use the arrow keys, and every book it passes turns half out
-// and back. The row is a loop. Under it the title, tags and year roll through
-// a mask. The book in the middle is a link: clicking it (or the play button,
-// or Enter) goes straight to its article.
+// and back. The row is a loop. Under it the title, its subtitle and the date
+// roll through a mask. The book in the middle is a link: clicking it (or
+// Enter) goes straight to its article.
 //
 // The materials are photographs: leather, bookcloth, paper and card from
 // ambientCG (CC0), and marbled papers from 18th and 19th-century books on
@@ -49,14 +55,21 @@ interface Book {
 	title: string;
 	href: string; // the article
 	placeholder?: boolean; // not written yet: the caption says so instead of the title
+	subtitle?: string; // under the title in the caption, and on a chosen cover
+	date?: string; // in the caption in place of the year, example "December 2026"
+	author?: string; // on the spine of a chosen cover; defaults to the site's author
+	// The article's own cover: a printed jacket (see the writing collection
+	// in src/content.config.ts for what each may be).
+	cover?: { palette: string; motif: string; type: string; layout: string };
 }
 
 interface Props {
 	books: Book[];
 	label?: string; // accessible name for the shelf
+	fillers?: number; // invented books either side of the articles, as scenery
 }
 
-const { books, label = 'Bookshelf' } = Astro.props;
+const { books, label = 'Bookshelf', fillers = 0 } = Astro.props;
 
 // ---- Materials ---------------------------------------------------------------
 
@@ -93,9 +106,10 @@ const articles = books.map((book) => ({
 	// the piece is not written yet.
 	caption: book.placeholder ? 'Currently being written' : book.title,
 	pending: Boolean(book.placeholder),
-	// The cobalt line under it: the tags.
-	sub: book.tags.join(' · '),
-	year: book.year,
+	// The line under it: the subtitle, for a piece that has one.
+	sub: book.subtitle ?? '',
+	// The last line: when it was written.
+	year: book.date ?? book.year,
 	href: book.href,
 }));
 const first = articles[0];
@@ -297,15 +311,16 @@ const LABELS = ['#6e1a14', '#1e3a27', '#191310', '#3a2416', '#5e4a1e'];
 const CLOTHS = ['#25344c', '#4e5b34', '#5b2025', '#a3812f', '#4b5661', '#2d5553', '#4b2b40', '#86482a', '#6b6a3b', '#9c5638', '#3d3a5c', '#5a6b5e', '#7a2e2a', '#36463a'];
 const DRABS = ['#6b5b49', '#5b5349', '#41494f', '#6c4c3b', '#4b5141', '#7a6a52', '#584238'];
 // Paper, ink and a second colour for the printed jackets.
+// The names are what an article's `cover.palette` chooses by.
 const JACKETS = [
-	{ paper: '#e9dcbd', ink: '#1f1b17', accent: '#c0432c' },
-	{ paper: '#2f6b68', ink: '#f0e4c5', accent: '#d8a23b' },
-	{ paper: '#d4a43c', ink: '#1f1b17', accent: '#f2e7c9' },
-	{ paper: '#a8452f', ink: '#f1e3c5', accent: '#1d1a17' },
-	{ paper: '#25385b', ink: '#f0e3c7', accent: '#df765b' },
-	{ paper: '#90a388', ink: '#3a2a1f', accent: '#f0e7cd' },
-	{ paper: '#ece2c8', ink: '#24384f', accent: '#b8862e' },
-	{ paper: '#3b3631', ink: '#efe2c2', accent: '#c9a24a' },
+	{ name: 'cream', paper: '#e9dcbd', ink: '#1f1b17', accent: '#c0432c' },
+	{ name: 'teal', paper: '#2f6b68', ink: '#f0e4c5', accent: '#d8a23b' },
+	{ name: 'mustard', paper: '#d4a43c', ink: '#1f1b17', accent: '#f2e7c9' },
+	{ name: 'rust', paper: '#a8452f', ink: '#f1e3c5', accent: '#1d1a17' },
+	{ name: 'navy', paper: '#25385b', ink: '#f0e3c7', accent: '#df765b' },
+	{ name: 'sage', paper: '#90a388', ink: '#3a2a1f', accent: '#f0e7cd' },
+	{ name: 'ivory', paper: '#ece2c8', ink: '#24384f', accent: '#b8862e' },
+	{ name: 'charcoal', paper: '#3b3631', ink: '#efe2c2', accent: '#c9a24a' },
 ];
 const JACKET_TYPE = ['condensed', 'bodoni', 'caslon'];
 const MOTIFS = ['sun', 'rings', 'stripes', 'diamond', 'stars'];
@@ -327,17 +342,23 @@ const ragged = (steps: number, depth: number) => {
 };
 
 const N = books.length;
-// About three dozen different books, a whole number of sets of articles.
-const COUNT = N ? Math.ceil(36 / N) * N : 0;
+// One book for each article, between the fillers if any: each place in the
+// row holds an article's number, or -1 for a filler.
+const order = N ? [...Array(fillers).fill(-1), ...books.map((_, n) => n), ...Array(fillers).fill(-1)] : [];
+const COUNT = order.length;
 
 let previous: Kind | null = null;
 const row = Array.from({ length: COUNT }, (_, i) => {
-	// No two of a kind side by side.
+	// An article's own cover is always a printed jacket. Otherwise, no two
+	// of a kind side by side.
+	const own = order[i] >= 0 ? books[order[i]] : null;
+	const chosen = own?.cover;
 	let kind: Kind;
 	do {
 		let roll = rnd() * KINDS.reduce((sum, [, weight]) => sum + weight, 0);
 		kind = KINDS.find(([, weight]) => (roll -= weight) < 0)![0];
-	} while (kind === previous);
+	} while (kind === previous && !chosen);
+	if (chosen) kind = 'jacket';
 	previous = kind;
 
 	const size = {
@@ -348,9 +369,10 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		jacket: [306, 368, 32, 54],
 		vellum: [288, 346, 34, 50],
 	}[kind];
-	const h = Math.round(between(size[0], size[1]));
-	const t = Math.round(between(size[2], size[3]));
-	const c = Math.round(h * between(0.63, 0.7));
+	// A chosen cover is the largest of its kind, so a long title has room.
+	const h = chosen ? size[1] : Math.round(between(size[0], size[1]));
+	const t = chosen ? size[3] : Math.round(between(size[2], size[3]));
+	const c = Math.round(h * (chosen ? 0.7 : between(0.63, 0.7)));
 
 	const vars: Record<string, string | number> = {
 		'--h0': h,
@@ -368,13 +390,16 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		'--stain': chance(0.45) ? between(0.08, 0.2).toFixed(3) : 0,
 	};
 
-	const { title, author } = take(kind === 'jacket' ? MODERN : kind === 'cloth' || kind === 'label' ? VICTORIAN : OLD);
+	// Its own title and author on a chosen cover; an invented pair otherwise.
+	const { title, author } = chosen
+		? { title: own!.title, author: own!.author ?? 'Josh Hellawell' }
+		: take(kind === 'jacket' ? MODERN : kind === 'cloth' || kind === 'label' ? VICTORIAN : OLD);
 	const TITLE = title.toUpperCase();
 	const SURNAME = surname(author).toUpperCase();
 
 	const book = {
 		kind,
-		article: i % N,
+		article: order[i],
 		h,
 		t,
 		c,
@@ -400,9 +425,11 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		coverLines: [] as string[],
 		coverSize: 0,
 		coverBySize: 0,
+		coverSub: [] as string[], // a chosen cover's subtitle, under its title
+		coverSubSize: 0,
 		frontLabel: false,
-		motif: pick(MOTIFS),
-		layout: pick(['top', 'boxed', 'band']),
+		motif: chosen?.motif ?? pick(MOTIFS),
+		layout: chosen?.layout ?? pick(['top', 'boxed', 'band']),
 		clipSpine: '',
 		clipCover: '',
 		style: '',
@@ -522,7 +549,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 	}
 
 	if (kind === 'jacket') {
-		const palette = pick(JACKETS);
+		const palette = JACKETS.find((jacket) => jacket.name === chosen?.palette) ?? pick(JACKETS);
 		vars['--paper'] = palette.paper;
 		vars['--ink'] = palette.ink;
 		vars['--accent'] = palette.accent;
@@ -534,7 +561,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		vars['--mat'] = 'var(--tx-boardWorn)';
 		vars['--fade'] = between(0.12, 0.34).toFixed(3);
 		vars['--cfade'] = between(0, 0.08).toFixed(3);
-		const type = pick(JACKET_TYPE);
+		const type = chosen?.type ?? pick(JACKET_TYPE);
 		vars['--type'] = `var(--type-${type})`;
 		// How wide the capitals of each face are, with their spacing.
 		const em = ({ condensed: 0.6, bodoni: 0.86, caslon: 0.9 } as Record<string, number>)[type];
@@ -552,20 +579,32 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		const cover = setIn(plain(TITLE), width, h * 0.22, { em: em - 0.06, lead: 0.95, max: 30 });
 		book.coverLines = cover.lines;
 		book.coverSize = cover.size;
-		book.coverBySize = Math.min(cover.size * 0.5, 11, width / (author.length * (em + 0.16)));
+		// A chosen cover carries no name: its subtitle goes under the title.
+		book.coverBySize = chosen ? 0 : Math.min(cover.size * 0.5, 11, width / (author.length * (em + 0.16)));
+		const subtitle = chosen ? own!.subtitle : undefined;
+		if (subtitle) {
+			const sub = setIn(subtitle.toUpperCase(), width, 30, { em: em + 0.1, lead: 1.3, max: 10.5 });
+			book.coverSub = sub.lines;
+			book.coverSubSize = sub.size;
+		}
 		// The device goes under the title block, smaller if it must be to
 		// clear the band at the foot.
 		const head = { top: [0.08 * h, 0], boxed: [0.09 * h, 24], band: [0, 32] }[book.layout]!;
 		const titleFoot =
-			head[0] + head[1] + book.coverBySize + 7 + cover.lines.length * 0.95 * cover.size;
+			head[0] +
+			head[1] +
+			(book.coverBySize ? book.coverBySize + 7 : 0) +
+			cover.lines.length * 0.95 * cover.size +
+			(book.coverSub.length ? 9 + book.coverSub.length * 1.3 * book.coverSubSize : 0);
 		const motifTop = Math.max(0.38 * h, titleFoot + 12);
 		const motifWidth = Math.min(0.62 * c, 0.86 * h - 10 - motifTop);
 		vars['--mt'] = pct((motifTop / h) * 100);
 		vars['--mw'] = pct((motifWidth / c) * 100);
 		// Chipped at the head and tail of the spine, nicked at the edges of
 		// the cover.
-		book.clipSpine = ragged(4, 3.2);
-		book.clipCover = ragged(9, 1.4);
+		// A chosen cover is a new book, cut clean.
+		book.clipSpine = chosen ? 'none' : ragged(4, 3.2);
+		book.clipCover = chosen ? 'none' : ragged(9, 1.4);
 	}
 
 	if (kind === 'vellum') {
@@ -583,7 +622,12 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 });
 ---
 
-<section class="bookshelf" aria-label={label} style={textures.join('; ')} data-bookshelf>
+<section
+	class:list={['bookshelf', { 'is-solo': N === 1 }]}
+	aria-label={label}
+	style={textures.join('; ')}
+	data-bookshelf
+>
 	<script is:inline type="application/json" data-articles set:html={articleData}></script>
 
 	{/* Measures --H for the script. */}
@@ -593,14 +637,14 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		{/* The shadows the books throw on the wall behind them, kept in a
 		    layer of their own so none falls across a neighbouring book. */}
 		<ul class="shadows" aria-hidden="true" data-shadows>
-			{row.map((book) => <li class="wall-shadow" style={book.style} data-shadow />)}
+			{row.map((book) => <li class:list={['wall-shadow', { 'is-filler': book.article < 0 }]} style={book.style} data-shadow />)}
 		</ul>
 
 		<ul class="row" data-row>
 			{
 				row.map((book) => (
 					<li
-						class:list={['book', `v-${book.kind}`, 'is-flat']}
+						class:list={['book', `v-${book.kind}`, 'is-flat', { 'is-filler': book.article < 0 }]}
 						style={book.style}
 						data-book
 						data-article={book.article}
@@ -770,11 +814,18 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 										<span class={`jacket l-${book.layout}`} style={`clip-path: ${book.clipCover}`}>
 											<span class={`motif m-${book.motif}`} />
 											<span class="j-title">
-												<span class="j-by" style={fs(book.coverBySize)}>
-													{book.author}
-												</span>
+												{book.coverBySize > 0 && (
+													<span class="j-by" style={fs(book.coverBySize)}>
+														{book.author}
+													</span>
+												)}
 												{book.coverLines.map((line) => (
 													<span style={fs(book.coverSize)}>{line}</span>
+												))}
+												{book.coverSub.map((line, n) => (
+													<span class:list={['j-sub', { first: n === 0 }]} style={fs(book.coverSubSize)}>
+														{line}
+													</span>
 												))}
 											</span>
 											<span class="j-band" />
@@ -796,31 +847,28 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 
 						{/* The click and focus target, over the whole book: a link to
 						    its article, followed once the book is in the middle. */}
-						<a
-							class="pick"
-							href={articles[book.article].href}
-							tabindex="-1"
-							draggable="false"
-							aria-label={articles[book.article].title}
-							data-pick
-						/>
+						{book.article >= 0 && (
+							<a
+								class="pick"
+								href={articles[book.article].href}
+								tabindex="-1"
+								draggable="false"
+								aria-label={articles[book.article].title}
+								data-pick
+							/>
+						)}
 					</li>
 				))
 			}
 		</ul>
 	</div>
 
-	<a class="play" href={first?.href} aria-label={`Read ${first?.title ?? ''}`} draggable="false" data-play>
-		<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-			<path d="M2 1 11 6 2 11Z" fill="currentColor"></path>
-		</svg>
-	</a>
-
-	{/* Title, tags and year of the book in the middle, each rolling
+	{/* The book in the middle: its title, its subtitle in italics, and its
+	    number and date, all in one typeface and one ink, each line rolling
 	    through its own mask as the row moves. */}
 	<div class="caption" aria-live="polite" data-caption>
 		<div class="cmask cap-title" data-cap="title"><span class:list={[{ 'is-pending': first?.pending }]}>{first?.caption}</span></div>
-		<div class="cmask cap-sub lbl" data-cap="sub"><span>{first?.sub}</span></div>
+		<div class="cmask cap-sub" data-cap="sub"><span>{first?.sub}</span></div>
 		<div class="cmask cap-year" data-cap="year"><span>{first?.year}</span></div>
 	</div>
 
@@ -870,7 +918,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		shadow: HTMLElement;
 		body: HTMLElement;
 		model: HTMLElement;
-		pick: HTMLAnchorElement;
+		pick: HTMLAnchorElement | null; // a filler has none
 		contact: HTMLElement;
 		sheen: HTMLElement;
 		shadeSpine: HTMLElement;
@@ -899,7 +947,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		const stage = $('[data-stage]');
 		const row = $('[data-row]');
 		const shadowList = $('[data-shadows]');
-		const play = $<HTMLAnchorElement>('[data-play]');
 		const prev = $<HTMLButtonElement>('[data-prev]');
 		const next = $<HTMLButtonElement>('[data-next]');
 		const caption = {
@@ -925,6 +972,8 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 
 		let slots: Slot[] = [];
 		let M = 0;
+		let loop = true; // false for a row too short to cross the screen
+		let stops: number[] = []; // the slots the row can stop on: the articles' books
 		let s = 0; // where the row is, in books along the loop
 		let target = 0; // where it is heading
 		let active = -1; // the book whose caption is showing
@@ -947,7 +996,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			shadow,
 			body: el.querySelector<HTMLElement>('.body')!,
 			model: el.querySelector<HTMLElement>('.model')!,
-			pick: el.querySelector<HTMLAnchorElement>('[data-pick]')!,
+			pick: el.querySelector<HTMLAnchorElement>('[data-pick]'),
 			contact: el.querySelector<HTMLElement>('[data-contact]')!,
 			sheen: el.querySelector<HTMLElement>('[data-sheen]')!,
 			shadeSpine: el.querySelector<HTMLElement>('[data-shade-spine]')!,
@@ -972,35 +1021,33 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		};
 
 		const build = () => {
-			row.querySelectorAll('[data-clone]').forEach((node) => node.remove());
-			shadowList.querySelectorAll('[data-clone]').forEach((node) => node.remove());
 			measure();
 
-			// Enough of the row, repeated if need be, for the loop to be
-			// longer than the screen plus a turned-out book either side, so
-			// the seam where it joins is always off screen.
+			// A row long enough to cross the screen, with a turned-out book
+			// either side, is a loop whose seam is always off screen. A
+			// shorter one is not: it stands in the middle of the shelf.
 			const setLength = originals.reduce((sum, el) => sum + Number(el.dataset.t) * k + gap, 0);
 			const widest = Math.max(...originals.map((el) => Number(el.dataset.c))) * k + gap * 3;
-			const copies = Math.max(1, Math.ceil((W + widest * 2 + 160) / setLength), Math.ceil(3 / B));
+			loop = setLength >= W + widest * 2 + 160;
 
-			slots = [];
-			for (let copy = 0; copy < copies; copy++) {
-				originals.forEach((original, i) => {
-					let el = original;
-					let shadow = originalShadows[i];
-					if (copy > 0) {
-						el = original.cloneNode(true) as HTMLElement;
-						el.dataset.clone = '';
-						shadow = originalShadows[i].cloneNode(true) as HTMLElement;
-						shadow.dataset.clone = '';
-						row.append(el);
-						shadowList.append(shadow);
-					}
-					el.dataset.slot = String(slots.length);
-					slots.push(slotFor(el, shadow));
-				});
-			}
+			slots = originals.map((el, i) => {
+				el.dataset.slot = String(i);
+				return slotFor(el, originalShadows[i]);
+			});
 			M = slots.length;
+			stops = slots.flatMap((slot, i) => (slot.article >= 0 ? [i] : []));
+		};
+
+		// How far round the loop, or along a row that is not one.
+		const rel = (value: number, span: number) => (loop ? wrap(value, span) : value);
+		// The stop nearest a place in the row, and the next one along from it.
+		const nearestStop = (at: number) =>
+			stops.reduce((best, stop) => (Math.abs(rel(stop - at, M)) < Math.abs(rel(best - at, M)) ? stop : best), stops[0]);
+		const nextStop = (at: number, by: number) => {
+			const here = stops.indexOf(nearestStop(at));
+			const there = here + by;
+			if (loop) return at + rel(stops[((there % stops.length) + stops.length) % stops.length] - at, M);
+			return stops[Math.min(stops.length - 1, Math.max(0, there))];
 		};
 
 		// ---- The middle of the row ----------------------------------------------
@@ -1042,7 +1089,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		// Only the book in the middle can be reached with the keyboard or by
 		// assistive tech; the rest are a click away, or the arrows.
 		const setActive = (j: number, dir: number, animate = true) => {
-			const hadFocus = slots.some((slot) => slot.pick === document.activeElement);
+			const hadFocus = slots.some((slot) => slot.pick && slot.pick === document.activeElement);
 			active = j;
 			const article = articles[slots[j].article];
 			roll(caption.title, article.caption, dir, animate, article.pending);
@@ -1052,13 +1099,12 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			slots.forEach((slot, i) => {
 				const on = i === j;
 				slot.el.setAttribute('aria-hidden', on ? 'false' : 'true');
+				if (!slot.pick) return;
 				slot.pick.tabIndex = on ? 0 : -1;
 				const own = articles[slot.article];
 				slot.pick.setAttribute('aria-label', own.pending ? `${own.title}, currently being written` : own.title);
 			});
-			play.href = article.href;
-			play.setAttribute('aria-label', `Read ${article.title}`);
-			if (hadFocus) slots[j].pick.focus({ preventScroll: true });
+			if (hadFocus) slots[j].pick?.focus({ preventScroll: true });
 		};
 
 		// ---- Drawing -------------------------------------------------------------
@@ -1073,7 +1119,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			// in front, plus breathing room for a book turned out.
 			for (let j = 0; j < M; j++) {
 				const slot = slots[j];
-				const o = smoothstep(clamp01(1 - Math.abs(wrap(j - s, M))));
+				const o = smoothstep(clamp01(1 - Math.abs(rel(j - s, M))));
 				const angle = (o * Math.PI) / 2;
 				open[j] = o;
 				w[j] = slot.t * k * Math.cos(angle) + slot.c * k * Math.sin(angle);
@@ -1083,13 +1129,13 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			}
 
 			// The point between two books that is in the middle of the screen.
-			const below = ((Math.floor(s) % M) + M) % M;
-			const above = (below + 1) % M;
-			const point = centre[below] + (s - Math.floor(s)) * wrap(centre[above] - centre[below], span);
+			const below = loop ? ((Math.floor(s) % M) + M) % M : Math.min(M - 1, Math.max(0, Math.floor(s)));
+			const above = loop ? (below + 1) % M : Math.min(M - 1, below + 1);
+			const point = centre[below] + (s - Math.floor(s)) * rel(centre[above] - centre[below], span);
 
 			for (let j = 0; j < M; j++) {
 				const slot = slots[j];
-				const x = wrap(centre[j] - point, span);
+				const x = rel(centre[j] - point, span);
 				const shown = Math.abs(x) - w[j] / 2 < W / 2 + 80;
 
 				if (shown !== slot.shown) {
@@ -1099,7 +1145,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 				}
 				if (!shown) continue;
 
-				const r = Math.abs(wrap(j - s, M));
+				const r = Math.abs(rel(j - s, M));
 				const o = open[j];
 				const left = (x - w[j] / 2).toFixed(2);
 				// Raised as it turns, and further when hovered.
@@ -1171,19 +1217,21 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 				else busy = true;
 			}
 			// Kept within one loop, so the numbers never grow.
-			if (s >= M || s < 0) {
+			if (loop && (s >= M || s < 0)) {
 				const shift = Math.floor(s / M) * M;
 				s -= shift;
 				target -= shift;
 			}
 
-			const middle = ((Math.round(s) % M) + M) % M;
+			// The caption follows the article nearest the middle; a filler
+			// passing through the middle changes nothing.
+			const middle = nearestStop(s);
 			if (middle !== active) setActive(middle, Math.sign(target - s) || 1);
 
 			// Hovered spines rise, as if a finger were drawing them out.
 			for (let j = 0; j < M; j++) {
 				const slot = slots[j];
-				const goal = j === hover && Math.abs(wrap(j - s, M)) > 0.5 ? 1 : 0;
+				const goal = j === hover && Math.abs(rel(j - s, M)) > 0.5 ? 1 : 0;
 				if (slot.lift !== goal) {
 					slot.lift = instant ? goal : approach(slot.lift, goal, 12, dt);
 					if (Math.abs(slot.lift - goal) < 1e-3) slot.lift = goal;
@@ -1211,14 +1259,6 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 
 			draw();
 
-			// The play button pops in on the cover's lower corner once the
-			// row has settled.
-			const pop = smoothstep(clamp01(1 - Math.abs(target - s) * 3));
-			const playX = W / 2 - 0.5 * d - 6;
-			const playY = coverY + 0.36 * bookH - 0.025 * H;
-			play.style.transform = `translate3d(${playX.toFixed(1)}px, ${playY.toFixed(1)}px, 0) scale(${pop.toFixed(3)})`;
-			play.style.visibility = pop < 0.01 ? 'hidden' : '';
-
 			if (busy && !frame) frame = requestAnimationFrame(tick);
 		};
 
@@ -1245,7 +1285,8 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		// Hover lift, for mice only, so a tap does not leave a spine raised.
 		row.addEventListener('pointerover', (event) => {
 			if (event.pointerType !== 'mouse') return;
-			const book = (event.target as Element).closest<HTMLElement>('[data-book]');
+			// Only an article's book rises to the pointer: a filler stays put.
+			const book = (event.target as Element).closest<HTMLElement>('[data-book]:not(.is-filler)');
 			hover = book ? Number(book.dataset.slot) : -1;
 			kick();
 		});
@@ -1254,10 +1295,188 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			kick();
 		});
 
+		// ---- Opening a book --------------------------------------------------------------
+		// Clicking the book in the middle opens it, in one unbroken move: it
+		// comes straight forward, its cover swinging back, until its first
+		// page fills the window. The first page is
+		// the article itself (loaded ahead of time in a frame, and shown small
+		// on the page), so when the article proper then loads, nothing on
+		// screen changes. A copy of the book's cover is used, laid over the
+		// shelf, so the row itself is left as it was for coming back.
+		let opening: HTMLElement | null = null;
+		let moves: Animation[] = [];
+
+		const make = (name: string, parent: HTMLElement, tag = 'div') => {
+			const el = document.createElement(tag);
+			el.className = name;
+			parent.append(el);
+			return el;
+		};
+		// The first page: made once and kept out of sight, so the article
+		// in it is already loaded when the book is clicked.
+		const sheet = make('o-sheet', shelf);
+		const paper = make('o-paper', sheet);
+		const firstPage = make('o-article', sheet, 'iframe') as HTMLIFrameElement;
+		const shade = make('o-shade', sheet);
+		firstPage.tabIndex = -1;
+		firstPage.setAttribute('aria-hidden', 'true');
+		firstPage.setAttribute('scrolling', 'no');
+		firstPage.addEventListener('load', () => {
+			// The site's menu bar stays where it is throughout, so the copy
+			// of it on the page is left out.
+			const doc = firstPage.contentDocument;
+			if (!doc?.head) return;
+			const style = doc.createElement('style');
+			style.textContent = '.navbar { visibility: hidden !important; }';
+			doc.head.append(style);
+		});
+
+		// How the article sits on the page: its middle column, as wide as the
+		// page, and the scale that takes.
+		const fit = (slot: Slot) => {
+			const vw = window.innerWidth;
+			const vh = window.innerHeight;
+			const C = slot.c * k;
+			const Hb = slot.h * k;
+			const column = Math.min(vw, 860);
+			const g = C / column;
+			const side = (vw - column) / 2;
+			const tall = Math.max(vh, Hb / g);
+			return { vw, vh, C, Hb, column, g, side, tall };
+		};
+
+		const preload = (slot: Slot) => {
+			if (reduceMotion.matches || slot.article < 0) return;
+			const { vw, tall } = fit(slot);
+			firstPage.style.width = `${vw}px`;
+			firstPage.style.height = `${tall}px`;
+			const href = articles[slot.article].href;
+			if (firstPage.dataset.href !== href) {
+				firstPage.dataset.href = href;
+				firstPage.src = href;
+			}
+		};
+		window.setTimeout(() => preload(slots[active]), 600);
+
+		const open = (slot: Slot) => {
+			if (opening) return;
+			const href = articles[slot.article].href;
+			preload(slot);
+			const cover = slot.el.querySelector<HTMLElement>('[data-cover]')!;
+			const box = cover.getBoundingClientRect();
+			const { vw, vh, C, Hb, column, g, side, tall } = fit(slot);
+			const cx = box.left + box.width / 2;
+			const cy = box.top + box.height / 2;
+			// At the end: the article on the page at its real size, in its
+			// real place.
+			const S2 = 1 / g;
+			const ex = vw / 2 - cx;
+			const ey = (Hb * S2) / 2 - cy;
+
+			const place = {
+				left: `${cx - C / 2}px`,
+				top: `${cy - Hb / 2}px`,
+				width: `${C}px`,
+				height: `${Hb}px`,
+			};
+			Object.assign(sheet.style, place, { visibility: 'visible' });
+			firstPage.style.transform = `scale(${g}) translate(${-side}px, 0)`;
+
+			const layer = make('opening', shelf);
+			opening = layer;
+			// The copy takes the book's own colours and materials, and the
+			// marks by which the styles above find it.
+			const kind = [...slot.el.classList].find((name) => name.startsWith('v-')) ?? '';
+			const book = make(`o-book ${kind}`, layer);
+			book.style.cssText = slot.el.style.cssText;
+			for (const { name, value } of [...slot.el.attributes]) {
+				if (name.startsWith('data-astro-cid')) book.setAttribute(name, value);
+			}
+			Object.assign(book.style, { transform: '', zIndex: '', visibility: '' }, place);
+			book.style.setProperty('--C', `${C}px`);
+			book.style.setProperty('--T', `${slot.t * k}px`);
+			book.style.setProperty('--H0', `${Hb}px`);
+
+			const board = make('o-cover', book);
+			const front = cover.cloneNode(true) as HTMLElement;
+			front.removeAttribute('data-cover');
+			Object.assign(front.style, { left: '0', top: '0', width: '100%', height: '100%', transform: 'none' });
+			board.append(front);
+			const inside = make('o-inside', board);
+
+			slot.el.style.visibility = 'hidden';
+			shelf.classList.add('is-opening');
+
+			// One move from start to finish, straight from where the book
+			// stands to where the article sits, with the first page in the
+			// middle of the window all the way. The cover opens off to the
+			// left of it as it comes.
+			const DURATION = 1500;
+			const HALF = 0.46;
+			const timing = { duration: DURATION, fill: 'both' as const };
+			const glide = { ...timing, easing: 'cubic-bezier(.5, 0, .25, 1)' };
+			const path = [
+				{ transform: 'translate(0, 0) scale(1)' },
+				{ transform: `translate(${ex}px, ${ey}px) scale(${S2})` },
+			];
+			// It straightens up from its lean as it leaves the shelf.
+			const upright = [{ rotate: `${LEAN}deg` }, { rotate: '0deg' }];
+			const early = { duration: DURATION * 0.4, easing: 'ease-out', fill: 'both' as const };
+			const shut = `inset(0 ${side}px ${tall - Hb / g}px ${side}px)`;
+			const fade = [{ opacity: 1 }, { opacity: 1, offset: HALF }, { opacity: 0, offset: 0.86 }, { opacity: 0 }];
+			moves = [
+				// The cover, and the page under it, travel together.
+				book.animate(path, glide),
+				sheet.animate(path, glide),
+				book.animate(upright, early),
+				sheet.animate(upright, early),
+				// The cover swings back on its hinge as they come.
+				board.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }], {
+					duration: DURATION * 0.62,
+					delay: 60,
+					easing: 'cubic-bezier(.4, 0, .3, 1)',
+					fill: 'both',
+				}),
+				// Past half way the page stops being a page: its edges open
+				// out to the whole article, and the book around it fades.
+				firstPage.animate(
+					[
+						{ clipPath: shut },
+						{ clipPath: shut, offset: HALF, easing: 'cubic-bezier(.3, .3, .3, 1)' },
+						{ clipPath: 'inset(0px 0px 0px 0px)' },
+					],
+					timing
+				),
+				inside.animate(fade, timing),
+				paper.animate(fade, timing),
+				shade.animate(fade, timing),
+			];
+			moves[0].finished.then(() => window.location.assign(href)).catch(() => {});
+		};
+
+		// Coming back to the shelf (the browser may bring this page back just
+		// as it was left), the book is shut and in its place again.
+		window.addEventListener('pageshow', () => {
+			if (!opening) return;
+			moves.forEach((move) => move.cancel());
+			moves = [];
+			opening.remove();
+			opening = null;
+			sheet.style.visibility = '';
+			shelf.classList.remove('is-opening');
+			slots.forEach((slot) => {
+				if (slot.shown) slot.el.style.visibility = '';
+			});
+			kick();
+		});
+
 		// ---- Moving the row -----------------------------------------------------------
 
+		// The row stops only on an article's book; with one article there is
+		// nowhere for it to go.
 		const goBy = (by: number) => {
-			target = Math.round(target) + by;
+			if (stops.length < 2) return;
+			target = nextStop(Math.round(target), by);
 			kick();
 		};
 
@@ -1279,10 +1498,16 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			}
 			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 			const j = Number(pick.closest<HTMLElement>('[data-book]')!.dataset.slot);
-			const r = wrap(j - s, M);
-			if (Math.abs(r) < 0.5) return;
+			const r = rel(j - s, M);
+			if (Math.abs(r) < 0.5) {
+				// The book in the middle: opened, then its article.
+				if (reduceMotion.matches) return;
+				event.preventDefault();
+				open(slots[j]);
+				return;
+			}
 			event.preventDefault();
-			target = Math.round(target + r);
+			target = Math.round(s + r);
 			kick();
 		});
 
@@ -1296,10 +1521,12 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 				let delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
 				if (event.deltaMode === 1) delta *= 16;
 				event.preventDefault();
+				if (stops.length < 2) return;
 				target += (delta / step) * 0.5;
+				if (!loop) target = Math.min(M - 1, Math.max(0, target));
 				window.clearTimeout(wheelTimer);
 				wheelTimer = window.setTimeout(() => {
-					target = Math.round(target);
+					target = target + rel(nearestStop(target) - target, M);
 					kick();
 				}, 160);
 				kick();
@@ -1311,7 +1538,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		let press: { x: number; from: number; id: number } | null = null;
 
 		stage.addEventListener('pointerdown', (event) => {
-			if (event.button !== 0) return;
+			if (event.button !== 0 || stops.length < 2) return;
 			press = { x: event.clientX, from: target, id: event.pointerId };
 		});
 
@@ -1325,6 +1552,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			}
 			if (dragging) {
 				target = press.from - dx / step;
+				if (!loop) target = Math.min(M - 1, Math.max(0, target));
 				kick();
 			}
 		});
@@ -1335,7 +1563,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 			if (!dragging) return;
 			dragging = false;
 			stage.classList.remove('is-dragging');
-			target = Math.round(target);
+			target = target + rel(nearestStop(target) - target, M);
 			suppressClick = true;
 			window.setTimeout(() => (suppressClick = false), 0);
 			kick();
@@ -1349,7 +1577,8 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 				event.preventDefault();
 				goBy(event.key === 'ArrowRight' ? 1 : -1);
 			} else if (event.key === 'Enter' && (!document.activeElement || document.activeElement === document.body)) {
-				window.location.assign(articles[slots[active].article].href);
+				if (reduceMotion.matches) window.location.assign(articles[slots[active].article].href);
+				else open(slots[active]);
 			}
 		});
 
@@ -1357,7 +1586,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 
 		const start = (slot: number) => {
 			build();
-			s = target = Math.min(slot, M - 1);
+			s = target = nearestStop(Math.min(slot, M - 1));
 			active = -1;
 			hover = -1;
 			setActive(s, 1, false);
@@ -1381,7 +1610,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 				if (width === builtWidth && height === builtHeight) return;
 				builtWidth = width;
 				builtHeight = height;
-				start(active % B);
+				start(active);
 			}, 150);
 		});
 	});
@@ -1410,6 +1639,8 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		--fell-italic: 'IM Fell English', 'Libre Caslon Text', Georgia, serif;
 		--cormorant: 'Cormorant Garamond', 'Cormorant', Garamond, Georgia, serif;
 		--sans: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+		--scale-device: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M0 96.5h100v2H0zM6.6 80h2.8v17H6.6zM20.6 70h2.8v27h-2.8zM34.6 76h2.8v21h-2.8zM48.6 60h2.8v37h-2.8zM62.6 67h2.8v30h-2.8zM76.6 40h2.8v57h-2.8zM90.6 55h2.8v42h-2.8z'/%3E%3Ccircle cx='8' cy='80' r='5.6'/%3E%3Ccircle cx='22' cy='70' r='5.6'/%3E%3Ccircle cx='36' cy='76' r='5.6'/%3E%3Ccircle cx='50' cy='60' r='5.6'/%3E%3Ccircle cx='64' cy='67' r='5.6'/%3E%3Ccircle cx='78' cy='40' r='5.6'/%3E%3Ccircle cx='92' cy='55' r='5.6'/%3E%3C/svg%3E");
+		--bomb-device: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M12 62a30 30 0 1 0 60 0a30 30 0 1 0-60 0zM21 57a22 22 0 0 1 15-16l1.6 4.6a17 17 0 0 0-11.8 12.6z'/%3E%3Cpath d='M74.1 41.2 67.8 47.5 56.5 36.2 62.8 29.9z'/%3E%3Cpath d='M68.5 35.5C73 27 79 24 83.5 15.5' fill='none' stroke='black' stroke-width='3.6' stroke-linecap='round'/%3E%3Ccircle cx='85' cy='13' r='3.4'/%3E%3Cpath d='M85 7V1.5M90.5 13H96M89 9l4-4M81 9l-4-4M89.5 17l4 4M79.5 13H75' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
 		--type-condensed: 'Oswald', 'Arial Narrow', sans-serif;
 		--type-bodoni: 'Bodoni Moda', 'Didot', Georgia, serif;
 		--type-caslon: 'Libre Caslon Text', Georgia, serif;
@@ -1537,6 +1768,15 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		flex: none;
 		width: var(--T);
 		height: var(--H0);
+	}
+
+	/* A filler is scenery, not a link: faint, so it reads as background. */
+	.book.is-filler {
+		opacity: 0.42;
+	}
+
+	.wall-shadow.is-filler {
+		opacity: 0.35;
 	}
 
 	/* Placed by the script, from the middle of the row. Each book and its
@@ -2137,6 +2377,37 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		mask: radial-gradient(circle, #000 0 69%, transparent 70%);
 	}
 
+	/* A chart in miniature: a row of dots on stems, the tallest well short
+	   of a dashed line across the top. Made for writing #001, whose first
+	   chart it is: no attack has come close to the line. */
+	/* A round bomb with a lit fuse, as in a cartoon. */
+	.m-bomb {
+		background: var(--accent);
+		-webkit-mask: var(--bomb-device) center / 100% 100% no-repeat;
+		mask: var(--bomb-device) center / 100% 100% no-repeat;
+	}
+
+	.m-scale::before,
+	.m-scale::after {
+		content: '';
+		position: absolute;
+	}
+
+	.m-scale::before {
+		inset: 0;
+		background: var(--accent);
+		-webkit-mask: var(--scale-device) center / 100% 100% no-repeat;
+		mask: var(--scale-device) center / 100% 100% no-repeat;
+	}
+
+	.m-scale::after {
+		top: 9%;
+		left: -6%;
+		right: -6%;
+		height: max(1px, 1.3%);
+		background: repeating-linear-gradient(90deg, var(--ink) 0 4.2%, transparent 4.2% 7.4%);
+	}
+
 	.m-stripes {
 		background: repeating-linear-gradient(0deg, var(--accent) 0 12%, transparent 12% 24%);
 	}
@@ -2184,6 +2455,17 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		margin-bottom: calc(7 * var(--u));
 		font-weight: 500;
 		letter-spacing: 0.16em;
+	}
+
+	/* A chosen cover's subtitle, small under its title. */
+	.j-sub {
+		font-weight: 400;
+		letter-spacing: 0.14em;
+		line-height: 1.3;
+	}
+
+	.j-sub.first {
+		margin-top: calc(9 * var(--u));
 	}
 
 	.cover-front .jacket .j-band {
@@ -2366,32 +2648,91 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		cursor: grabbing;
 	}
 
-	/* ---- Play button ------------------------------------------------------------ */
-	/* Placed by the script on the lower corner of the cover in the middle. */
-	.play {
-		position: absolute;
-		top: 0;
-		left: 0;
-		z-index: 3;
-		box-sizing: border-box;
-		display: grid;
-		place-items: center;
-		width: 42px;
-		height: 42px;
-		margin: -21px 0 0 -21px;
-		padding: 0 0 0 2px;
-		border: 1px solid var(--cobalt);
-		border-radius: 50%;
-		background: rgba(241, 238, 231, 0.75);
-		color: var(--cobalt);
-		cursor: pointer;
-		transform: scale(0);
-		-webkit-user-drag: none;
+	/* ---- Opening a book --------------------------------------------------------------
+	   Made by the script (see "Opening a book" there): the book's first
+	   page, which is the article itself in a frame, and over it a copy of
+	   the book's cover on a hinge. The script makes these elements, so
+	   they are styled as global. */
+	.bookshelf.is-opening .stage,
+	.bookshelf.is-opening .caption,
+	.bookshelf.is-opening .arrow {
+		opacity: 0;
+		transition: opacity 0.45s ease;
+		pointer-events: none;
 	}
 
-	.play:focus-visible {
-		outline: 2px solid var(--cobalt);
-		outline-offset: 3px;
+	/* The first page, kept out of sight until the book is opened. */
+	.bookshelf :global(.o-sheet) {
+		position: fixed;
+		z-index: 30;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	/* The paper it is printed on, on the thickness of the pages under it. */
+	.bookshelf :global(.o-paper) {
+		position: absolute;
+		inset: 0;
+		border-radius: 0 calc(2 * var(--u)) calc(2 * var(--u)) 0;
+		background: #f1eee7;
+		box-shadow:
+			calc(1.5 * var(--u)) 0 0 #e6dcc6,
+			calc(3 * var(--u)) 0 0 #d9cdb4,
+			0 calc(30 * var(--u)) calc(60 * var(--u)) calc(-28 * var(--u)) rgba(20, 16, 10, 0.55);
+	}
+
+	/* The article, at the size of the window, shrunk onto the page by the
+	   script and cut to the page's edges. */
+	.bookshelf :global(.o-article) {
+		position: absolute;
+		left: 0;
+		top: 0;
+		border: 0;
+		background: #f1eee7;
+		transform-origin: 0 0;
+	}
+
+	/* The shade of the spine across the page. */
+	.bookshelf :global(.o-shade) {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(90deg, rgba(60, 45, 25, 0.24), rgba(60, 45, 25, 0) 13%);
+	}
+
+	.bookshelf :global(.opening) {
+		position: fixed;
+		inset: 0;
+		z-index: 31;
+		perspective: 2600px;
+		perspective-origin: 50% 50%;
+	}
+
+	.bookshelf :global(.o-book) {
+		position: absolute;
+		transform-style: preserve-3d;
+	}
+
+	/* The cover, hinged down its left edge: the jacket outside, a plain
+	   endpaper inside. */
+	.bookshelf :global(.o-cover) {
+		position: absolute;
+		inset: 0;
+		transform-origin: 0 50%;
+		transform-style: preserve-3d;
+	}
+
+	.bookshelf :global(.o-cover > *) {
+		backface-visibility: hidden;
+	}
+
+	.bookshelf :global(.o-inside) {
+		position: absolute;
+		inset: 0;
+		border-radius: calc(4 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) calc(4 * var(--u));
+		background:
+			linear-gradient(270deg, rgba(60, 45, 25, 0.28), rgba(60, 45, 25, 0) 14%),
+			#e3d8c0;
+		transform: rotateY(180deg);
 	}
 
 	/* ---- Caption ---------------------------------------------------------------- */
@@ -2404,7 +2745,7 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 9px;
+		gap: 8px;
 		pointer-events: none;
 	}
 
@@ -2427,12 +2768,22 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		right: 0;
 	}
 
+	/* One typeface (Caslon) and one ink throughout: the title, its
+	   subtitle in italics a step down, and the number and date smaller
+	   again. Only size and slope tell them apart. */
+	.cap-title,
+	.cap-sub,
+	.cap-year {
+		font-family: var(--caslon);
+		color: var(--ink);
+	}
+
 	.cap-title {
 		padding-bottom: 0.08em;
-		font-family: var(--caslon);
-		font-size: 31px;
+		font-size: 34px;
 		line-height: 1.12;
-		letter-spacing: -0.01em;
+		letter-spacing: -0.012em;
+		text-wrap: balance;
 	}
 
 	/* A piece not written yet: a greyed-out italic in place of its title,
@@ -2448,15 +2799,16 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 	}
 
 	.cap-sub {
-		font-weight: 500;
-		color: var(--cobalt);
+		font-size: 18px;
+		font-style: italic;
+		line-height: 1.35;
 	}
 
 	.cap-year {
-		font-family: var(--sans);
-		font-size: 11px;
-		font-weight: 500;
-		letter-spacing: 0.08em;
+		margin-top: 6px;
+		font-size: 13px;
+		line-height: 1.35;
+		opacity: 0.62;
 	}
 
 	/* ---- Arrows ------------------------------------------------------------------- */
@@ -2477,6 +2829,11 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 
 	.arrow.prev {
 		left: 20px;
+	}
+
+	/* One book: nothing to turn to. */
+	.is-solo .arrow {
+		display: none;
 	}
 
 	.arrow.next {
@@ -2508,7 +2865,11 @@ const row = Array.from({ length: COUNT }, (_, i) => {
 		}
 
 		.cap-title {
-			font-size: 24px;
+			font-size: 27px;
+		}
+
+		.cap-sub {
+			font-size: 15px;
 		}
 
 		.arrow {
