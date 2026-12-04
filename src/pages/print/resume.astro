@@ -31,12 +31,7 @@ const { firstName, lastName, title, location, lede, focus, contact, skills, educ
 // Only the months a role began and ended are printed, never how long it
 // lasted, so nothing on the sheet depends on the day the PDF is made.
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const monthsAt = (yearMonth: string) => {
-	const [year, month] = yearMonth.split('-').map(Number);
-	return year * 12 + month - 1;
-};
 const monthName = (yearMonth: string) => `${SHORT[Number(yearMonth.split('-')[1]) - 1]} ${yearMonth.split('-')[0]}`;
-const began = RESUME.roles.reduce((first, role) => (monthsAt(role.start) < monthsAt(first) ? role.start : first), RESUME.roles[0].start);
 
 const roles = RESUME.roles.map((role, index) => {
 	const age = RESUME.roles.length > 1 ? 1 - index / (RESUME.roles.length - 1) : 1;
@@ -44,6 +39,9 @@ const roles = RESUME.roles.map((role, index) => {
 		...role,
 		town: role.location?.replace(', England', ''),
 		dates: `${monthName(role.start)} – ${role.end ? monthName(role.end) : 'Present'}`,
+		// The height of the next role's heading, so this role's line can run
+		// on to the ring that begins it.
+		next: RESUME.roles[index + 1] ? (RESUME.roles[index + 1].logo?.height ?? 4.8) : undefined,
 		tone: `color-mix(in oklab, ${ACCENT} ${Math.round(24 + 76 * age)}%, ${PAPER})`,
 	};
 });
@@ -164,14 +162,10 @@ const qr = website?.href
 				</section>
 
 				<section class="experience">
-					<h2 class="kicker kicker--rule">
-						<span>Experience</span>
-						<span class="kicker-aside">{monthName(began)} – present</span>
-					</h2>
 					<ol class="roles">
 						{
 							roles.map((role) => (
-								<li class="role" style={`--tone: ${role.tone}; --head: ${role.logo?.height ?? 4.8}mm`}>
+								<li class="role" style={`--tone: ${role.tone}; --head: ${role.logo?.height ?? 4.8}mm${role.next ? `; --next: ${role.next}mm` : ''}`}>
 									<div class="role-head">
 										<h3 class="company">
 											{role.logo && (
@@ -402,7 +396,10 @@ const qr = website?.href
 
 	/* ---------- The main column ---------- */
 
+	/* A column, so the roles can take up whatever height is left over. */
 	.main {
+		display: flex;
+		flex-direction: column;
 		box-sizing: border-box;
 		padding: 11mm 11mm 9mm 9mm;
 	}
@@ -418,7 +415,7 @@ const qr = website?.href
 
 	.head {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: space-between;
 		gap: 6mm;
 	}
@@ -437,6 +434,8 @@ const qr = website?.href
 		flex: none;
 		align-items: center;
 		gap: 3mm;
+		/* Its top edge level with the tops of the name's capitals. */
+		margin-top: 0.45mm;
 		padding: 0.9mm 4mm 0.9mm 0.9mm;
 		border-radius: 2.4mm;
 		background: var(--accent);
@@ -521,27 +520,31 @@ const qr = website?.href
 		color: var(--accent);
 	}
 
+	/* A rule above the roles, as above the profile; no heading, since the
+	   roles say what they are. */
 	.experience {
 		margin-top: 3.6mm;
-	}
-
-	.kicker--rule {
-		display: flex;
-		justify-content: space-between;
-		padding-top: 2.6mm;
-		margin-bottom: 3.6mm;
+		padding-top: 4.4mm;
 		border-top: 0.9pt solid var(--ink);
+		display: flex;
+		flex: 1;
+		flex-direction: column;
 	}
 
-	.kicker-aside {
-		letter-spacing: 0.04em;
-		text-transform: none;
+	/* The roles fill the column to its foot: any spare height is shared out
+	   as space after each role but the last, and each role's line runs on
+	   through it to the next. */
+	.roles {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
 	}
 
 	/* Each role on a thin line, coloured by its age, with a ring where it
 	   begins. */
 	.role {
 		position: relative;
+		flex: 1 0 auto;
 		padding: 0 0 4.2mm 5mm;
 		break-inside: avoid;
 	}
@@ -550,7 +553,9 @@ const qr = website?.href
 		content: '';
 		position: absolute;
 		top: calc(var(--head) / 2 + 0.2mm);
-		bottom: 0;
+		/* Down past the foot of the role, to the middle of the next ring
+		   (which sits half way up the next heading and covers the end). */
+		bottom: calc(var(--next, 0mm) / -2);
 		left: 0.7mm;
 		width: 1.1pt;
 		background: var(--tone);
@@ -570,6 +575,7 @@ const qr = website?.href
 	}
 
 	.role:last-child {
+		flex-grow: 0;
 		padding-bottom: 0;
 	}
 
