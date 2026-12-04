@@ -334,6 +334,16 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 		visibility: hidden;
 	}
 
+	/* The hand's letters run past their own boxes (the tail of an "s", the
+	   hook of a "?"), and Safari repaints only a letter's box as it appears,
+	   leaving what runs past it undrawn until the typing ends. So each box is
+	   widened by padding, and given back by an equal negative margin so that
+	   nothing in the line moves. */
+	.shout--hand .letter {
+		padding-inline: 0.2em;
+		margin-inline: -0.2em;
+	}
+
 	.shout.is-typing .letter.is-typed {
 		visibility: visible;
 	}
@@ -1116,9 +1126,12 @@ const email = RESUME.contact.find((contact) => contact.href?.startsWith('mailto:
 			if (!caret || !ruler || !beside) return;
 			const hero = caret.parentElement!.getBoundingClientRect();
 			const box = beside.getBoundingClientRect();
+			// The letter's box is widened by padding (see .letter), so its own
+			// left edge is that far in.
+			const left = box.left + parseFloat(getComputedStyle(beside).paddingLeft);
 			ruler.textContent = beside.textContent;
 			caret.style.fontSize = getComputedStyle(headline).fontSize;
-			caret.style.setProperty('--right', `${box.left + ruler.getBoundingClientRect().width - hero.left}px`);
+			caret.style.setProperty('--right', `${left + ruler.getBoundingClientRect().width - hero.left}px`);
 			caret.style.setProperty('--top', `${box.top - hero.top}px`);
 			caret.style.setProperty('--height', `${box.height}px`);
 		};
