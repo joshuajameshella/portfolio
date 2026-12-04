@@ -105,3 +105,89 @@ Almost certainly.
 And I’m actually excited to see if and how they manage to get past these defences. This side project in finance has turned into a side project on security, and I’m having a lot of fun. It’s like a digital game of chess.
 
 There’s some irony in all this. A few weeks ago, Smallcap itself was turned away by the Internet Archive for pretending to be a web browser. The difference is that Smallcap then introduced itself honestly. I’m still waiting for the farm to do the same…
+
+### I’ll Be Back
+
+![The Terminator, in sunglasses and a leather jacket, leans in and says “I’ll be back.”](../../../assets/projects/smallcap/ill-be-back.gif)
+
+Well, that didn’t take long.
+
+4pm on Thursday 3rd December - the farm is back. It hasn’t even bothered with a disguise. Same browser names as last time, just with a new batch of addresses.
+
+I only found out on Friday morning, when I saw the traffic had jumped again overnight. The farm had made about 41,100 requests while I slept. Cloudflare stopped 26,600 of them, and the other 14,500 got through. The night before, only about 1,700 did.
+
+![Stacked bar chart of requests an hour from the scraping farm arriving at Cloudflare, 27 November to 10:00 on 4 December 2026, split into those that got through and those stopped at the browser check. The farm arrives at 16:00 on 27 November at 4,000 to 6,500 requests an hour, nearly all getting through. It comes back at about 7,000 an hour at 16:00 on 30 November. After the checks go in at 15:55 on 1 December, most of what arrives is stopped. At 16:00 on 3 December it returns at up to 4,000 requests an hour. That night it made about 41,100 requests: 26,600 stopped, 14,500 through, and no report files taken.](../../../assets/projects/smallcap/farm-second-attempt.png)
+
+So… what went wrong?
+
+The checks hadn’t changed. The farm had just got better at passing them. On 2 December, about one attempt in twenty got past the browser check. By Thursday night it was one in seven. (Remember, these are real copies of Chrome, so some of them were always going to pass.)
+
+And every pass came from an address I’d never seen before. There were 2,098 of them, mostly home broadband in the US, the UK and Canada. Each one asked for a single page and disappeared.
+
+![Bar chart of the pages an hour the scraping farm got through to: about 380 an hour on 1 December before the checks, about 32 an hour on 2 December, and about 180 an hour on the night of 3 December. One attempt in twenty passed the browser check on 2 December and one in seven on the night of 3 December, from 2,098 addresses almost all asking once. The 2,340 report pages it reached were each a sign-up prompt.](../../../assets/projects/smallcap/farm-passing-the-check.png)
+
+Was I worried? No, I’m too cool for that. Especially once I looked at what it actually got.
+
+The pages it was trying so hard to reach are the report pages. Since the last round of fixes, all a visitor sees on those is a sign-up prompt. So the farm spent its night reading “create a free account” 2,340 times, and didn’t download a single report.
+
+I’m almost tempted to let it carry on.
+
+The farm only used 14% of my daily cloudflare limit.
+
+### Whack-a-Mole
+
+While I was in the logs, I found something else. A second scraper!
+
+It’s much smaller than the farm, and it had been reading company pages since 21 November. That’s six days before the farm turned up, and I hadn’t noticed it at all. Very embarrassing.
+
+This one is a simple script. It asks for a page and leaves, and it uses a different address nearly every time: 1,108 requests from 1,088 addresses. It can’t pass a browser check. But company pages didn’t have a check, so it never needed to.
+
+On Thursday afternoon I added one, for every visitor. By Friday morning, 338 of its 340 requests had been stopped.
+
+Job done? Well… I’d also just made every real reader coming from Google or X sit through “checking your browser” before they’d seen a single page. All to stop a script making a few hundred requests a day. That felt like a bad trade.
+
+So on Friday morning I had another go:
+
+- **Company pages:** the check now only applies in the countries the second scraper uses. Readers everywhere else go straight in.
+- **Signed-in readers:** no checks at all. You’ve already told me who you are.
+- **The farm’s browser names:** blocked outright on the pages it goes after. It was passing the check one time in seven, and there’s nothing to pass with a block.
+- **ShapBot:** a crawler that made 22,000 requests in two hours on 1 December. It did at least use its real name, which made it very easy to block.
+
+As before, I tested each change from the outside before trusting it.
+
+How long will the block last? Not long, I suspect. A browser’s name is whatever the farm says it is, and changing it is one line of code. I’d give it a few days. Maybe a couple of weeks if they’re lazy.
+
+### You Shall Not Pass
+
+So, the farm makes requests from real chrome browsers. Different sources each time. On paper, they look the exact same as real users. So how do you stop one group of bad users that look exactly like another group of good users?
+
+I honestly don’t know... Every solution I thought of resulted in a negative experience for the real users.
+
+So I gave up on trying to filter users, and looked at what data I was actually trying to protect in the first place. The reports, financials, extracts and valuations that cost all this time to extract.
+
+Then I hid it.
+
+The end result now looked like this:
+
+- **A sign-up wall:** each company’s overview stays open to everybody, with the 60-second summary, the latest year’s key figures and the share price. The full statements, earlier years, charts and news now need a free account.
+- **A daily limit:** each account can only open so many companies a day. Before, one free account could have read all of Smallcap in about twenty minutes. Now it would take weeks.
+
+“Won’t a sign-up wall scare off real readers?”. I worried about that too, so I checked where they actually land. Over the last two weeks, nearly everyone who arrived from X or Google landed on a company’s overview, which is staying open.
+
+I also wrote a few lines for the wall, so people know why it’s there:
+
+> Unfortunately, work like this gets copied, and every day we see scraping farms try and steal it. A free account keeps the full data for readers, and out of the bots’ reach.
+
+Selfishly, I think it helps. If somebody is going to this much trouble to steal the data, it’s probably worth an email address!
+
+Both changes are built and tested as I write this. I just haven’t pressed the button yet.
+
+There was one more idea, and it was my favourite...
+
+Create links to made up companies and made up figures that only scrapers see. Good scrapers that follow the sitemap & robots files ignore them, so only bots breaking the rules go down this rabbit hole.
+
+Arguably, that would be more detrimental to the attacker than simply blocking them. Contaminated data means you’re not sure what data you have is real or not. Maybe next time….
+
+The farm will be back, probably with a new name. And I’m still excited to see what they come up with this time round.
+
+Your turn, bot farm.

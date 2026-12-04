@@ -1,0 +1,152 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Uninvited Guests, the second attempt: figures</title>
+<!-- Drawn with the same stylesheet and helpers as the chapter's first five
+     figures (SmallCap/portfolio-figures/uninvited-guests/source/figures.html).
+     Every number is on this page; render.py photographs each section. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:30px 0;background:#e4e4e4;font-family:"Avenir Next","Avenir","Helvetica Neue",Arial,sans-serif;color:#191919;-webkit-font-smoothing:antialiased}
+.fig{width:1320px;background:#fff;padding:56px 100px 58px;margin:0 auto 40px}
+.eyebrow{font-size:17px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#257de0;margin:0}
+h1{font-size:43px;line-height:1.14;font-weight:700;margin:22px 0 12px}
+.sub{font-size:21px;line-height:1.35;color:#4d4d4d;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px;margin-top:42px;padding-bottom:30px;border-bottom:1px solid #e7e7e7}
+.tile b{display:block;font-size:47px;font-weight:600;line-height:1.1}
+.tile span{display:block;font-size:19px;line-height:1.3;color:#444;margin-top:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 34px;font-size:18px;color:#333;margin:30px 0 0}
+.legend span{display:inline-flex;align-items:center}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:2px;margin-right:10px}
+.legend i.sq{width:14px;height:14px;border-radius:3px}
+.legend b{font-weight:600;margin-left:8px;color:#191919}
+svg{display:block;overflow:visible}
+svg text{font-family:"Avenir Next","Avenir","Helvetica Neue",Arial,sans-serif}
+h2{font-size:20px;font-weight:600;margin:34px 0 10px}
+.key{display:grid;grid-template-columns:1fr 1fr;gap:14px 44px;margin-top:26px;font-size:17px;line-height:1.4;color:#333}
+.key div{display:flex;gap:12px;align-items:flex-start}
+.key i{flex:none;width:22px;height:22px;border-radius:50%;background:#191919;color:#fff;font-style:normal;font-weight:700;font-size:13px;line-height:22px;text-align:center;margin-top:1px}
+.key b{font-weight:600;color:#191919}
+.notes{font-size:14.5px;color:#666;line-height:1.75;margin-top:30px}
+.notes p{margin:0}
+</style>
+
+<section class="fig" id="fig-6">
+  <p class="eyebrow">The farm, a week on</p>
+  <h1>Two days of quiet, and then it came back</h1>
+  <p class="sub">Requests an hour from the scraping farm arriving at Cloudflare, 27 November to 10:00 on 4 December 2026</p>
+  <div class="tiles" id="t6"></div>
+  <div class="legend"><span><i class="sq" style="background:#f47230"></i>Got through</span><span><i class="sq" style="background:#f9b99a"></i>Stopped at the browser check</span></div>
+  <svg id="c6" width="1120" height="452" style="margin-top:34px"></svg>
+  <div class="key">
+    <div><i>1</i><span><b>27 Nov, 16:00. The farm arrives.</b> Nothing is in its way, so nearly every request gets through.</span></div>
+    <div><i>2</i><span><b>30 Nov, 16:00. It comes back</b> from new addresses, hours after the first browser check.</span></div>
+    <div><i>3</i><span><b>1 Dec, 15:55. The checks go in</b> on the pages that hold the figures. Most of what arrives is now stopped.</span></div>
+    <div><i>4</i><span><b>3 Dec, 16:00. The second attempt.</b> Up to 4,000 requests an hour, all night, and more of them passing the check.</span></div>
+  </div>
+  <div class="notes">
+    <p>The farm is counted by the tell-tale browser names its machines gave that week.</p>
+    <p>These are Cloudflare’s counts of everything the farm asked for, including the scripts and styles each page loads, so they run higher than the website’s own log used in the charts above.</p>
+    <p>The tiles count the night of 3 December, from 16:00 to 10:00 the next morning.</p>
+    <p>Source: Cloudflare’s hourly analytics for smallcap.finance, read at 10:30 on 4 December 2026. Times are UK time.</p>
+  </div>
+</section>
+
+<section class="fig" id="fig-7">
+  <p class="eyebrow">Passing the browser check</p>
+  <h1>The farm is getting better at the test</h1>
+  <p class="sub">Pages an hour the farm got through to, before the checks and on the two nights since</p>
+  <div class="tiles" id="t7"></div>
+  <svg id="c7" width="1120" height="150" style="margin-top:30px"></svg>
+  <div class="notes">
+    <p>Each pass came from a fresh address that asked once and left: 49% of them in the United States, 22% in the United Kingdom and 13% in Canada.</p>
+    <p>A report page shows a visitor without an account the sign-up prompt and nothing else. The farm took no report file all night.</p>
+    <p>Source: Cloudflare’s analytics for smallcap.finance, 1 to 4 December 2026.</p>
+  </div>
+</section>
+
+<script>
+const H = [[58,0],[85,0],[279,0],[567,8],[70,1],[307,0],[3290,0],[6556,0],[6173,0],[5290,0],[5360,0],[5270,0],[5158,0],[5283,0],[5155,0],[5207,0],[5341,0],[5069,0],[4276,0],[4183,0],[4191,1],[4070,0],[4180,0],[3997,0],[4094,0],[4067,0],[4185,0],[4054,0],[4010,0],[4066,0],[206,0],[431,0],[376,0],[377,0],[1139,0],[1595,0],[539,0],[859,0],[734,0],[483,0],[656,1],[633,0],[558,0],[817,0],[720,0],[1215,0],[905,0],[350,0],[563,0],[807,0],[1142,0],[445,0],[318,0],[711,0],[1348,1],[466,0],[374,1],[441,0],[1063,0],[814,0],[352,0],[315,0],[215,0],[292,0],[142,0],[255,0],[468,0],[308,0],[383,0],[300,0],[319,0],[276,0],[258,0],[167,0],[272,0],[180,2],[177,9],[307,4],[6700,295],[6435,568],[6563,581],[6484,440],[4700,396],[1408,418],[1376,426],[1378,459],[1434,486],[1119,486],[964,396],[1431,480],[1314,440],[1378,453],[1244,460],[1178,497],[1134,627],[1154,577],[1148,351],[1185,743],[1064,492],[939,487],[837,488],[1025,370],[19,1876],[7,607],[13,544],[24,860],[7,980],[12,1047],[16,967],[27,3417],[10,223],[0,200],[143,204],[108,584],[186,917],[19,133],[98,168],[284,343],[330,1018],[168,771],[182,547],[154,644],[118,1084],[157,3773],[129,140],[182,156],[75,86],[70,153],[121,164],[38,291],[3,300],[0,219],[23,595],[6,292],[120,287],[174,372],[157,331],[173,364],[196,588],[138,637],[101,563],[110,637],[76,1315],[83,1979],[79,585],[143,170],[138,156],[138,144],[142,108],[176,106],[655,658],[864,778],[806,777],[825,965],[846,1363],[752,1052],[919,1578],[864,1558],[843,2097],[739,3285],[589,2125],[720,1953],[755,2203],[842,3203],[873,763],[884,753],[932,771],[799,716]];
+const NS = 'http://www.w3.org/2000/svg';
+const ORANGE = '#f47230', PALE = '#f9b99a', BLUE = '#257de0', INK = '#191919', SEC = '#666666', GRID = '#e7e7e7', AXIS = '#c2c2c2';
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+function el(parent, name, attrs, text) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, o) {
+  o = o || {};
+  return el(parent, 'text', {x: x, y: y, 'font-size': o.size || 17, 'font-weight': o.weight || 400, fill: o.fill || INK,
+    'text-anchor': o.anchor || 'start'}, s);
+}
+function tiles(id, items) {
+  document.getElementById(id).innerHTML = items.map(t => '<div class="tile"><b>' + t[0] + '</b><span>' + t[1] + '</span></div>').join('');
+}
+// A bar with a rounded right end and a square left end.
+function bar(parent, x, y, w, h, r, fill) {
+  w = Math.max(w, 3);
+  r = Math.min(r, w, h / 2);
+  el(parent, 'path', {fill: fill, d: 'M' + x + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h - r) +
+    'Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - r) + ',' + (y + h) + 'H' + x + 'Z'});
+}
+function yAxis(svg, L, R, T, B, max, step) {
+  for (let v = 0; v <= max; v += step) {
+    const y = B - (B - T) * v / max;
+    el(svg, 'line', {x1: L, x2: R, y1: y, y2: y, stroke: v ? GRID : AXIS, 'stroke-width': 1});
+    txt(svg, L - 16, y + 6, fmt(v), {anchor: 'end', fill: SEC});
+  }
+}
+
+// ---- Figure 6: the farm at Cloudflare, hour by hour, through and stopped
+// H[i] = [got through, stopped] for the hour starting 27 Nov 10:00 + i hours.
+(function () {
+  const N = H.length, night = H.slice(150);            // 3 Dec 16:00 onwards
+  const round = n => Math.round(n / 100) * 100;
+  const through = night.reduce((a, h) => a + h[0], 0), stopped = night.reduce((a, h) => a + h[1], 0);
+  tiles('t6', [[fmt(round(through) + round(stopped)), 'farm requests in one night'], [fmt(round(stopped)), 'stopped at the browser check'],
+    [fmt(round(through)), 'got through'], ['0', 'report files taken']]);
+  const svg = document.getElementById('c6'), L = 78, R = 1104, T = 62, B = 396, max = 8000;
+  const x = t => L + (R - L) * t / N, y = n => B - (B - T) * n / max;
+  yAxis(svg, L, R, T, B, max, 2000);
+  // midnights fall 14 hours in, then every 24
+  const dayNames = ['Fri 27 Nov', 'Sat 28 Nov', 'Sun 29 Nov', 'Mon 30 Nov', 'Tue 1 Dec', 'Wed 2 Dec', 'Thu 3 Dec', '4 Dec'];
+  dayNames.forEach((d, i) => {
+    const from = i ? 14 + (i - 1) * 24 : 0, to = Math.min(14 + i * 24, N);
+    if (i) el(svg, 'line', {x1: x(from), x2: x(from), y1: T, y2: B + 8, stroke: GRID, 'stroke-width': 1});
+    txt(svg, x((from + to) / 2), B + 30, d, {anchor: 'middle', fill: SEC});
+  });
+  const bw = (R - L) / N, w = bw - 1.6;
+  H.forEach((h, i) => {
+    const bx = x(i) + 0.8, y0 = y(h[0]), y1 = y(h[0] + h[1]);
+    if (h[0]) el(svg, 'rect', {x: bx.toFixed(1), y: y0.toFixed(1), width: w.toFixed(1), height: (B - y0).toFixed(1), fill: ORANGE});
+    if (h[1]) el(svg, 'rect', {x: bx.toFixed(1), y: y1.toFixed(1), width: w.toFixed(1), height: (y0 - y1).toFixed(1), fill: PALE});
+  });
+  el(svg, 'line', {x1: L, x2: R, y1: B, y2: B, stroke: AXIS, 'stroke-width': 1});
+  [[6, 1], [78, 2], [101 + 55 / 60, 3], [150, 4]].forEach(e => {
+    const ex = x(e[0]);
+    el(svg, 'line', {x1: ex, x2: ex, y1: T - 22, y2: B, stroke: INK, 'stroke-width': 1, opacity: 0.55});
+    el(svg, 'circle', {cx: ex, cy: T - 33, r: 11, fill: INK});
+    txt(svg, ex, T - 28.5, String(e[1]), {anchor: 'middle', fill: '#fff', weight: 700, size: 13});
+  });
+  txt(svg, x(31), y(5300), 'Nothing in its way', {weight: 600});
+  txt(svg, x(150) - 12, y(5600), 'Back again, and', {anchor: 'end', weight: 600});
+  txt(svg, x(150) - 12, y(5600) + 20, 'mostly stopped', {anchor: 'end', weight: 600});
+})();
+
+// ---- Figure 7: pages an hour the farm got through to
+(function () {
+  tiles('t7', [['1 in 20', 'attempts passed the check on 2 December'], ['1 in 7', 'passed on the night of 3 December'],
+    ['2,098', 'addresses, almost all asking once'], ['2,340', 'report pages reached, every one a sign-up prompt']]);
+  const rows = [['1 Dec, before the checks', 380, PALE], ['2 Dec, the day after', 32, ORANGE], ['Night of 3 Dec', 180, ORANGE]];
+  const svg = document.getElementById('c7'), LX = 252, X0 = 272, scale = 660 / 400, rh = 44;
+  rows.forEach((r, i) => {
+    const yy = 6 + i * rh;
+    txt(svg, LX, yy + 21, r[0], {anchor: 'end', size: 18});
+    bar(svg, X0, yy + 4, r[1] * scale, 22, 4, r[2]);
+    txt(svg, X0 + r[1] * scale + 12, yy + 21, 'about ' + fmt(r[1]) + ' an hour', {weight: 600, size: 18});
+  });
+  el(svg, 'line', {x1: X0, x2: X0, y1: 2, y2: 6 + rows.length * rh, stroke: AXIS, 'stroke-width': 1});
+})();
+</script>
