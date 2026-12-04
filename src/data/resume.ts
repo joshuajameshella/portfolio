@@ -2,8 +2,9 @@
 //
 // Everything the resume says. The PDF that the about page's "Download resume"
 // button serves is printed from src/pages/print/resume.astro, which lays out
-// whatever is here and works out the lengths of the roles; the about page
-// reads the opening lines and the email address too. Edit this file to change
+// whatever is here; the about page reads the email address too. Roles carry
+// the months they began and ended, and the sheet prints those as they are
+// (no lengths), so the PDF only needs making again when this file changes. Edit this file to change
 // the resume.
 //
 // After changing it, run `npm run resume:pdf` (with the dev server running) to
@@ -13,12 +14,20 @@
 // with two small corrections to its wording (a missing word at Huler, and the
 // Definition Health summary put in the past tense now that the role has
 // ended). The profile says nothing of the work at Wellnourish, so its
-// summary and the Google Cloud skills are drawn from the Wellnourish
-// repositories themselves; add points to it as there is work to show. A
+// points are my own account of it (December 2026), and the Google Cloud
+// skills are drawn from the Wellnourish repositories. The few figures in the
+// points (latency halved at Huler, load times at Ice Travel Group, storage
+// at the Civil Service) are my own rough recollections, not measurements. A
 // role can carry a short tag after its title (`engagement`): Wellnourish
 // was a short, informal engagement to get the app on to the app stores, so
 // it is marked as a contract. The website link is the site's own;
 // links to social profiles are deliberately left off.
+//
+// How the points are written: each opens with what was done or what came of
+// it, in the active voice, says the result plainly, and names the technology
+// last. That is what recruiters and hiring managers ask for (outcomes over
+// duties, then the tools). Where a real figure is known (a percentage, a
+// count, a saving), put it in the point; none is made up here.
 //
 // Each role carries its employer's logo, the same files as the about page's
 // timeline (src/assets/logos).
@@ -112,9 +121,24 @@ export const RESUME: Resume = {
 			start: '2026-05',
 			location: 'Fareham, England',
 			summary:
-				'Building a female health app from the ground up, supporting women through every stage of life, from their first period to post-menopause. Backend services in Go on Google Cloud (Cloud Run, Pub/Sub, Cloud SQL and Firestore), with the infrastructure defined as code in Pulumi.',
-			skills: ['Go', 'Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'Pulumi'],
-			points: [],
+				'Part of the backend team behind a female health app, live on the App Store and Google Play, building Go services on Google Cloud (Cloud Run, Pub/Sub, Cloud SQL and Firestore).',
+			skills: ['Go', 'Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore'],
+			points: [
+				{
+					text: 'Built a zero-knowledge pairing service that lets users move and share their health data between devices: it is encrypted on the phone and delivered over Pub/Sub, so the server can never read it.',
+					skills: ['Go', 'Pub/Sub'],
+				},
+				{
+					text: 'Built the entitlements service, giving each user one account across both iOS and Android.',
+				},
+				{
+					text: 'Built the referral service that supports the app’s growth.',
+				},
+				{
+					text: 'Defined their infrastructure as code in Pulumi, and set up the API’s release pipeline.',
+					skills: ['Pulumi'],
+				},
+			],
 		},
 		{
 			id: 'definition-health',
@@ -125,22 +149,22 @@ export const RESUME: Resume = {
 			end: '2026-05',
 			location: 'Brighton, England',
 			summary:
-				'At Definition Health, I worked on LifeBox, a pre-operative assessment tool designed to streamline patient evaluations, support clinical decision-making, and deliver personalised care across NHS and private healthcare settings.',
+				'Worked on LifeBox, a pre-operative assessment platform that streamlines patient evaluations and supports clinical decisions across NHS and private healthcare settings.',
 			points: [
 				{
-					text: 'Improved platform security and user experience by leading the development of new user management features and integrating Single Sign-On (SSO), enhancing account protection and simplifying access across healthcare systems.',
-					skills: ['Single Sign-On'],
-				},
-				{
-					text: 'Accelerated system maintainability and scalability by advocating and contributing to a Hexagonal Architecture approach, enabling more modular, testable, and reusable code across services.',
-					skills: ['Hexagonal architecture'],
-				},
-				{
-					text: 'Designed and implemented a robust patient integration service, enabling seamless interoperability with NHS and private Electronic Patient Records (EPRs) through support for HL7 and FHIR standards.',
+					text: 'Designed and built the patient integration service that connects LifeBox to NHS and private Electronic Patient Records (EPRs), using the HL7 and FHIR standards.',
 					skills: ['HL7', 'FHIR'],
 				},
 				{
-					text: 'Collaborated directly with clinical staff and IT teams, ensuring the platform met hospital needs while adhering to interoperability protocols and privacy standards.',
+					text: 'Led the development of new user management features and Single Sign-On (SSO), strengthening account protection and simplifying access across healthcare systems.',
+					skills: ['Single Sign-On'],
+				},
+				{
+					text: 'Made the case for Hexagonal Architecture and helped move services to it, making code more modular, testable and reusable.',
+					skills: ['Hexagonal architecture'],
+				},
+				{
+					text: 'Worked directly with clinical staff and hospital IT teams, so the platform met each hospital’s needs, interoperability protocols and privacy standards.',
 				},
 			],
 		},
@@ -153,19 +177,19 @@ export const RESUME: Resume = {
 			end: '2022-05',
 			location: 'Stoke-on-Trent, England',
 			summary:
-				'Worked as part of a focused backend team to deliver new features and improve system architecture across a modern, serverless product stack.',
+				'Delivered features and improved the architecture of a serverless product, in a small backend team.',
 			skills: ['Serverless'],
 			points: [
 				{
-					text: 'Improved performance and cost-efficiency by designing and implementing single-table structures in DynamoDB, reducing read/write latency and optimising for scale.',
+					text: 'Roughly halved read and write latency, and lowered running costs, by designing single-table structures in DynamoDB that were built for scale.',
 					skills: ['DynamoDB', 'AWS'],
 				},
 				{
-					text: 'Delivered greenfield features as part of a test-driven development (TDD) process, working closely with stakeholders to ensure business goals were met.',
+					text: 'Delivered greenfield features test-first (TDD), working closely with business stakeholders.',
 					skills: ['Test-driven development'],
 				},
 				{
-					text: 'Developed backend services in Go, using AWS Lambda, API Gateway, and other serverless tools to support scalable, event-driven workflows.',
+					text: 'Built scalable, event-driven backend services in Go on AWS Lambda and API Gateway.',
 					skills: ['Go', 'AWS', 'AWS Lambda', 'API Gateway', 'Serverless'],
 				},
 			],
@@ -179,17 +203,17 @@ export const RESUME: Resume = {
 			end: '2021-05',
 			location: 'Greater Leeds Area',
 			summary:
-				'Joined during the early startup phase and contributed to growth in both user acquisition and partner engagement in the form of rapid feature delivery.',
+				'Joined an early-stage startup and helped grow users and partners through rapid feature delivery.',
 			points: [
 				{
-					text: 'Expanded travel partner integrations, working with well-known brands like EasyJet, Lastminute, and OnTheBeach, by delivering low-latency REST APIs in Go, hosted on EC2.',
+					text: 'Expanded partner integrations to brands including EasyJet, Lastminute and OnTheBeach, by delivering low-latency REST APIs in Go on EC2.',
 					skills: ['Go', 'REST APIs', 'AWS', 'EC2'],
 				},
 				{
-					text: 'Increased application responsiveness by introducing a data caching layer, reducing load times and improving the user experience.',
+					text: 'Cut load times from seconds to under a second by introducing a data caching layer.',
 				},
 				{
-					text: 'Built and launched an internal CMS tool, enabling real-time ad bidding from partners, which directly supported revenue generation and brand visibility.',
+					text: 'Launched an internal CMS that let partners bid for adverts in real time, supporting revenue.',
 				},
 			],
 		},
@@ -202,18 +226,18 @@ export const RESUME: Resume = {
 			start: '2017-08',
 			end: '2019-08',
 			summary:
-				'Worked in an agile team environment to deliver two core initiatives: a data compression engine and a public outreach application.',
+				'In an agile team, delivered a data compression engine and a public outreach application.',
 			points: [
 				{
-					text: 'Delivered a high-throughput data ingestion pipeline using Kafka and Go, capable of processing thousands of packets per second. This included designing a compression engine to reduce storage costs and support real-time analysis.',
+					text: 'Delivered a Go and Kafka ingestion pipeline handling thousands of packets per second, with a compression engine that cut storage by well over half and supported real-time analysis.',
 					skills: ['Kafka', 'Go'],
 				},
 				{
-					text: 'Led the development of a public-facing MERN stack application to support outreach programs, allowing external users to interact with internal datasets and services.',
+					text: 'Led the development of a public-facing application that opened internal datasets and services to external users for outreach programmes, on the MERN stack.',
 					skills: ['MERN stack'],
 				},
 				{
-					text: 'Applied Go concurrency patterns to ensure reliable and efficient data handling in production systems.',
+					text: 'Kept data handling in production reliable and efficient by applying Go concurrency patterns.',
 					skills: ['Go'],
 				},
 			],
@@ -223,7 +247,7 @@ export const RESUME: Resume = {
 	// skills (Amazon Cognito, Kafka, RabbitMQ) or in the description of a
 	// role, or is used in the Wellnourish repositories (the Google Cloud
 	// group; Pulumi is how that infrastructure is defined), or is my own word
-	// (React and Next.js). Some are named as recruiters search for them:
+	// (React and Next.js; S3, CloudFormation and GraphQL, added December 2026). Some are named as recruiters search for them:
 	// "Golang" and "GCP" beside the plain names, event-driven systems from
 	// Huler, Agile from the Civil Service. The groups run from the most
 	// asked-for down; within a group, the order packs the tags into as few
@@ -234,14 +258,14 @@ export const RESUME: Resume = {
 			name: 'Google Cloud (GCP)',
 			skills: ['Cloud Run', 'Pub/Sub', 'Cloud SQL', 'Firestore', 'BigQuery', 'Cloud Storage', 'Secret Manager'],
 		},
-		{ name: 'AWS', skills: ['Lambda', 'API Gateway', 'DynamoDB', 'EC2', 'Cognito'] },
+		{ name: 'AWS', skills: ['Lambda', 'DynamoDB', 'S3', 'API Gateway', 'EC2', 'Cognito'] },
 		{
 			name: 'Architecture',
-			skills: ['Serverless', 'REST APIs', 'Event-driven systems', 'Kafka', 'RabbitMQ', 'Hexagonal architecture'],
+			skills: ['Serverless', 'REST APIs', 'GraphQL', 'Kafka', 'RabbitMQ', 'Event-driven systems', 'Hexagonal architecture'],
 		},
 		{
-			name: 'Delivery',
-			skills: ['Pulumi (IaC)', 'TDD', 'Agile', 'Single Sign-On'],
+			name: 'Infrastructure and delivery',
+			skills: ['Pulumi', 'CloudFormation', 'TDD', 'Agile', 'Single Sign-On'],
 		},
 		{ name: 'Healthcare interoperability', skills: ['HL7', 'FHIR'] },
 	],

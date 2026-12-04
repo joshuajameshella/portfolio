@@ -28,22 +28,14 @@ const PAPER = '#e7e1d5'; // what the oldest stretch of the line is mixed towards
 
 const { firstName, lastName, title, location, lede, focus, contact, skills, education } = RESUME;
 
+// Only the months a role began and ended are printed, never how long it
+// lasted, so nothing on the sheet depends on the day the PDF is made.
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthsAt = (yearMonth: string) => {
 	const [year, month] = yearMonth.split('-').map(Number);
 	return year * 12 + month - 1;
 };
 const monthName = (yearMonth: string) => `${SHORT[Number(yearMonth.split('-')[1]) - 1]} ${yearMonth.split('-')[0]}`;
-const lengthOf = (months: number) => {
-	const years = Math.floor(months / 12);
-	const rest = months % 12;
-	return [years && `${years} ${years === 1 ? 'yr' : 'yrs'}`, rest && `${rest} ${rest === 1 ? 'mo' : 'mos'}`].filter(Boolean).join(' ');
-};
-
-// The present, for the role that has not ended. Fixed when the PDF is made.
-const today = new Date();
-const thisMonth = today.getFullYear() * 12 + today.getMonth();
 const began = RESUME.roles.reduce((first, role) => (monthsAt(role.start) < monthsAt(first) ? role.start : first), RESUME.roles[0].start);
 
 const roles = RESUME.roles.map((role, index) => {
@@ -52,7 +44,6 @@ const roles = RESUME.roles.map((role, index) => {
 		...role,
 		town: role.location?.replace(', England', ''),
 		dates: `${monthName(role.start)} – ${role.end ? monthName(role.end) : 'Present'}`,
-		length: lengthOf((role.end ? monthsAt(role.end) : thisMonth) - monthsAt(role.start) + 1),
 		tone: `color-mix(in oklab, ${ACCENT} ${Math.round(24 + 76 * age)}%, ${PAPER})`,
 	};
 });
@@ -97,7 +88,7 @@ const qr = website?.href
 							<li>
 								{item === website ? (
 									<a class="contact-site" href={item.href}>
-										{item.label} <span aria-hidden="true">↗</span>
+										{item.label} <span class="contact-arrow" aria-hidden="true">↗</span>
 									</a>
 								) : item.href ? (
 									<a href={item.href}>{item.label}</a>
@@ -138,15 +129,6 @@ const qr = website?.href
 					}
 				</section>
 
-				<p class="made">
-					{LONG[today.getMonth()]} {today.getFullYear()}
-					{website && (
-						<>
-							<br />
-							<a href={website.href}>{website.label}</a>
-						</>
-					)}
-				</p>
 			</aside>
 
 			<main class="main">
@@ -161,7 +143,14 @@ const qr = website?.href
 							<span class="site-text">
 								<span class="site-kicker">See my work</span>
 								<span class="site-url">
-									{website.label} <span aria-hidden="true">↗</span>
+									{website.label}
+									{/* A rocket, drawn in line (Lucide's, ISC licence). */}
+									<svg class="site-rocket" viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+										<path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+										<path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+										<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+									</svg>
 								</span>
 								<span class="site-note">Projects, write-ups and more</span>
 							</span>
@@ -177,7 +166,7 @@ const qr = website?.href
 				<section class="experience">
 					<h2 class="kicker kicker--rule">
 						<span>Experience</span>
-						<span class="kicker-aside">{monthName(began)} – present · {lengthOf(thisMonth - monthsAt(began) + 1)}</span>
+						<span class="kicker-aside">{monthName(began)} – present</span>
 					</h2>
 					<ol class="roles">
 						{
@@ -195,9 +184,7 @@ const qr = website?.href
 											)}
 											{!role.logo?.wordmark && <span>{role.company}</span>}
 										</h3>
-										<p class="when">
-											{role.dates} <span>· {role.length}</span>
-										</p>
+										<p class="when">{role.dates}</p>
 									</div>
 									<p class="role-title">
 										{role.title}
@@ -277,7 +264,7 @@ const qr = website?.href
 		background: #fff;
 		font-family: var(--sans);
 		font-size: 7.9pt;
-		line-height: 1.36;
+		line-height: 1.42;
 		color: var(--text);
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
@@ -339,7 +326,7 @@ const qr = website?.href
 	}
 
 	.block {
-		margin-top: 6.5mm;
+		margin-top: 7mm;
 	}
 
 	.block .kicker {
@@ -359,8 +346,14 @@ const qr = website?.href
 		color: var(--accent);
 	}
 
+	.contact-arrow {
+		font-size: 0.72em;
+		font-weight: 400;
+		vertical-align: 0.12em;
+	}
+
 	.group + .group {
-		margin-top: 3mm;
+		margin-top: 3.2mm;
 	}
 
 	.group-name {
@@ -377,7 +370,7 @@ const qr = website?.href
 	}
 
 	.tags li {
-		padding: 0.5mm 1.8mm;
+		padding: 0.5mm 1.5mm;
 		border: 0.6pt solid rgba(22, 22, 26, 0.22);
 		border-radius: 999px;
 		background: rgba(255, 255, 255, 0.6);
@@ -404,15 +397,6 @@ const qr = website?.href
 		margin-top: 0.8mm;
 		font-family: var(--mono);
 		font-size: 6.8pt;
-		color: var(--muted);
-	}
-
-	/* When it was made, and where the latest version lives: at the foot. */
-	.made {
-		margin-top: auto;
-		font-family: var(--mono);
-		font-size: 6.4pt;
-		line-height: 1.6;
 		color: var(--muted);
 	}
 
@@ -499,6 +483,19 @@ const qr = website?.href
 		line-height: 1.2;
 	}
 
+	.site-rocket {
+		display: inline-block;
+		width: 3mm;
+		height: 3mm;
+		margin-left: 0.6mm;
+		vertical-align: -0.45mm;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
 	.site-note {
 		font-size: 7pt;
 		color: rgba(255, 255, 255, 0.78);
@@ -545,7 +542,7 @@ const qr = website?.href
 	   begins. */
 	.role {
 		position: relative;
-		padding: 0 0 2.2mm 5mm;
+		padding: 0 0 4.2mm 5mm;
 		break-inside: avoid;
 	}
 
@@ -609,10 +606,6 @@ const qr = website?.href
 		color: var(--ink);
 	}
 
-	.when span {
-		color: var(--muted);
-	}
-
 	.role-title {
 		margin-top: 0.9mm;
 		font-size: 8pt;
@@ -641,11 +634,11 @@ const qr = website?.href
 	}
 
 	.summary {
-		margin-top: 1mm;
+		margin-top: 1.2mm;
 	}
 
 	.points {
-		margin-top: 1.1mm;
+		margin-top: 1.4mm;
 	}
 
 	.points li {
@@ -654,17 +647,16 @@ const qr = website?.href
 	}
 
 	.points li + li {
-		margin-top: 0.45mm;
+		margin-top: 0.8mm;
 	}
 
-	/* A short dash in the accent, for each point. */
+	/* An en dash in the accent, for each point: a character, not a drawn
+	   rule, so every one is the same weight on screen as well as in print. */
 	.points li::before {
-		content: '';
+		content: '–';
 		position: absolute;
-		top: 0.72em;
+		top: 0;
 		left: 0;
-		width: 1.8mm;
-		height: 0.8pt;
-		background: var(--accent);
+		color: var(--accent);
 	}
 </style>

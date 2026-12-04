@@ -33,7 +33,7 @@ export async function withChrome(work) {
 
 	const port = 9300 + Math.floor(Math.random() * 500);
 	const profile = mkdtempSync(join(tmpdir(), 'site-pdf-'));
-	// On a CI machine (the monthly GitHub Action), Chrome's sandbox may not be
+	// On a CI machine, Chrome's sandbox may not be
 	// allowed to start; it only ever opens the site's own pages there.
 	const flags = ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run'];
 	if (process.env.CI) flags.push('--no-sandbox');

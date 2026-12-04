@@ -166,7 +166,7 @@ There is no resume page. The "Download resume" button on the about page serves `
 
 - **Content**: everything it says is in `src/data/resume.ts` (the about page reads its opening lines and email address from there too).
 - **Layout**: `src/pages/print/resume.astro`, served at `/print/resume` only so that it can be printed. It is linked from nowhere and marked `noindex`. Open it in a browser to see the sheet as it will print.
-- **Making the PDF**: after changing the content, run `npm run resume:pdf` with the dev server running. The sheet is sized in millimetres and points to fill A4 exactly, so adding a role or a few points may need the type in that file nudged down to keep it to one page; the script reports how many pages it made. It needs Chrome installed (set `CHROME_PATH` if it is somewhere unusual).
+- **Making the PDF**: after changing the content, run `npm run resume:pdf` with the dev server running, and commit the PDF. The sheet prints the months each role began and ended and nothing worked out from today's date, so the PDF never goes stale on its own. The sheet is sized in millimetres and points to fill A4 exactly, so adding a role or a few points may need the type in that file nudged down to keep it to one page; the script reports how many pages it made. It needs Chrome installed (set `CHROME_PATH` if it is somewhere unusual).
 
 ## Design conventions
 

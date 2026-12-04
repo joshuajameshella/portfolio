@@ -13,9 +13,9 @@
 //
 //   npm run resume:pdf -- https://joshuajameshell.co.uk/print/resume
 //
-// If Chrome is not in the usual place, give its path in CHROME_PATH. Once a
-// month, .github/workflows/resume-pdf.yml runs this on GitHub and commits the
-// result.
+// If Chrome is not in the usual place, give its path in CHROME_PATH. Nothing
+// on the sheet depends on the date, so it only needs running when the resume
+// changes; commit the PDF it makes.
 // British English throughout. No em-dashes.
 
 import { spawn } from 'node:child_process';
@@ -42,8 +42,8 @@ if (!chrome) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), 'resume-pdf-'));
-// On a CI machine (the monthly GitHub Action), Chrome's sandbox may not be
-// allowed to start; it only ever opens the resume page there.
+// On a CI machine, Chrome's sandbox may not be allowed to start; it only ever
+// opens the resume page there.
 const flags = ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run'];
 if (process.env.CI) flags.push('--no-sandbox');
 // On CI, what Chrome says about itself is kept, to show if printing fails.
